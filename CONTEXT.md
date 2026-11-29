@@ -179,6 +179,7 @@ _Avoid_: Route (alone), course, itinerary
 
 **Tag** (étiquette):
 A free-text label a user puts on their own **Planned routes** to file them; a
-route can carry several. Private to its owner — never shown to anyone a route is
-shared with.
+route can carry several. Exists only while one of the user's routes carries it,
+and is the same tag whatever its case or surrounding spaces. Private to its
+owner — never shown to anyone a route is shared with.
 _Avoid_: Category, label, folder
