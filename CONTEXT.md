@@ -168,3 +168,17 @@ The part of an Activity's track that anyone but its owner cannot see — its
 first and last metres along the track, anything inside the owner's address
 zones, or the whole map. Stats still cover the full Activity.
 _Avoid_: Privacy zone (an address zone is one way to create a hidden portion), redaction
+
+### Planning
+
+**Planned route** (itinéraire):
+A path a user draws or seeds from GPX before riding or running it, with a
+**Sport** and a name. Never recorded, so it has no **Data points** and no
+leaderboard.
+_Avoid_: Route (alone), course, itinerary
+
+**Tag** (étiquette):
+A free-text label a user puts on their own **Planned routes** to file them; a
+route can carry several. Private to its owner — never shown to anyone a route is
+shared with.
+_Avoid_: Category, label, folder
