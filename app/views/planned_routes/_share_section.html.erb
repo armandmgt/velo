@@ -3,7 +3,7 @@
 <div id="<%= dom_id(planned_route, :share_section) %>" class="flex flex-wrap items-center gap-3">
   <%= render "shared/visibility_control",
              record: planned_route,
-             submit_url: visibility_planned_route_path(planned_route),
+             submit_url: planned_route_path(planned_route),
              model_key: "planned_route" %>
 
   <% if planned_route.shareable_link? %>
