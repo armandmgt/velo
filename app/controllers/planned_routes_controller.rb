@@ -4,7 +4,13 @@ class PlannedRoutesController < ApplicationController
   MAX_GPX_BYTES = 5.megabytes
   MAX_SEEDED_WAYPOINTS = 20
 
-  before_action :set_planned_route, only: %i[ show edit update update_visibility destroy ]
+  # Inline controls on the show page, keyed by the attributes they submit, and
+  # the section a Turbo Stream reply replaces for each.
+  INLINE_SECTIONS = {
+    %w[ visibility ] => { id: :share_section, partial: "planned_routes/share_section" }
+  }.freeze
+
+  before_action :set_planned_route, only: %i[ show edit update destroy ]
 
   def index
     @planned_routes = Current.user.planned_routes.recent
@@ -33,23 +39,12 @@ class PlannedRoutesController < ApplicationController
   def edit
   end
 
+  # Partial (ADR 0009): only the attributes sent are changed, and BRouter only
+  # re-routes when waypoints or sport actually change. Inline controls submit as
+  # Turbo Stream and get just their section back.
   def update
     @planned_route.assign_attributes(planned_route_params)
     persist_with_routing(@planned_route, success_flash: t("planned_route.flash.updated"), render_on_error: :edit)
-  end
-
-  def update_visibility
-    @planned_route.update!(visibility: params.require(:planned_route).require(:visibility))
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(
-          helpers.dom_id(@planned_route, :share_section),
-          partial: "planned_routes/share_section",
-          locals: { planned_route: @planned_route }
-        )
-      end
-      format.html { redirect_to @planned_route, status: :see_other }
-    end
   end
 
   def destroy
@@ -130,17 +125,10 @@ class PlannedRoutesController < ApplicationController
       return render render_on_error, status: :unprocessable_content
     end
 
-    result = RoutePlanner.new(sport: planned_route.sport, waypoints: planned_route.waypoints).call
-    planned_route.assign_attributes(
-      path: result.path_wkt,
-      distance_meters: result.distance_meters,
-      elevation_gain_meters: result.elevation_gain_meters,
-      elevation_samples: result.elevation_samples,
-      routing_profile: result.profile
-    )
+    route!(planned_route) if routing_inputs_changed?(planned_route)
 
     if planned_route.save
-      redirect_to planned_route, notice: success_flash
+      respond_after_save(planned_route, success_flash)
     else
       flash.now[:alert] = error_sentence(planned_route)
       render render_on_error, status: :unprocessable_content
@@ -154,13 +142,54 @@ class PlannedRoutesController < ApplicationController
     render render_on_error, status: :unprocessable_content
   end
 
+  def routing_inputs_changed?(planned_route)
+    planned_route.new_record? ||
+      planned_route.will_save_change_to_waypoints? ||
+      planned_route.will_save_change_to_sport?
+  end
+
+  def route!(planned_route)
+    result = RoutePlanner.new(sport: planned_route.sport, waypoints: planned_route.waypoints).call
+    planned_route.assign_attributes(
+      path: result.path_wkt,
+      distance_meters: result.distance_meters,
+      elevation_gain_meters: result.elevation_gain_meters,
+      elevation_samples: result.elevation_samples,
+      routing_profile: result.profile
+    )
+  end
+
+  def respond_after_save(planned_route, success_flash)
+    section = INLINE_SECTIONS[planned_route_params.keys.sort] if request.format.turbo_stream?
+
+    if section
+      render turbo_stream: turbo_stream.replace(
+        helpers.dom_id(planned_route, section[:id]),
+        partial: section[:partial],
+        locals: { planned_route: planned_route }
+      )
+    else
+      redirect_to planned_route, notice: success_flash
+    end
+  end
+
+  # Only the keys actually sent come back, so an update leaves the rest alone.
+  # `waypoints` appears only when `waypoints_json` was sent; a sent-but-blank or
+  # malformed value becomes [] so validation rejects it.
   def planned_route_params
-    permitted = params.require(:planned_route).permit(:name, :sport, :visibility, :waypoints_json).to_h
-    raw = permitted.delete("waypoints_json").to_s
-    permitted["waypoints"] = raw.present? ? JSON.parse(raw) : []
-    permitted
+    @planned_route_params ||= begin
+      permitted = params.require(:planned_route).permit(:name, :sport, :visibility, :waypoints_json).to_h
+      if permitted.key?("waypoints_json")
+        permitted["waypoints"] = parse_waypoints_json(permitted.delete("waypoints_json"))
+      end
+      permitted
+    end
+  end
+
+  def parse_waypoints_json(raw)
+    raw.present? ? JSON.parse(raw) : []
   rescue JSON::ParserError
-    permitted.merge("waypoints" => [])
+    []
   end
 
   # Accepts both encodings this endpoint sees: a JSON body (where Rails has

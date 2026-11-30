@@ -66,14 +66,115 @@ class PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to planned_routes_url
   end
 
-  test "update_visibility updates only visibility without calling BRouter" do
+  test "update with only visibility changes visibility without calling BRouter" do
     BRouterClient.define_singleton_method(:new) { raise "BRouter should not be called" }
+    waypoints = @planned_route.waypoints
+    distance = @planned_route.distance_meters
 
-    patch visibility_planned_route_url(@planned_route),
+    patch planned_route_url(@planned_route),
           params: { planned_route: { visibility: "shareable" } }
 
     assert_redirected_to planned_route_url(@planned_route)
+    @planned_route.reload
+    assert_equal "shareable", @planned_route.visibility
+    assert_equal waypoints, @planned_route.waypoints
+    assert_equal distance, @planned_route.distance_meters
+  end
+
+  test "update with only visibility as turbo stream replaces the share section" do
+    BRouterClient.define_singleton_method(:new) { raise "BRouter should not be called" }
+
+    patch planned_route_url(@planned_route),
+          params: { planned_route: { visibility: "shareable" } },
+          as: :turbo_stream
+
+    assert_response :success
+    assert_equal Mime[:turbo_stream], @response.media_type
+    assert_select %(turbo-stream[action=replace][target="#{ActionView::RecordIdentifier.dom_id(@planned_route, :share_section)}"])
     assert_equal "shareable", @planned_route.reload.visibility
+  end
+
+  test "a full planner save submitted by Turbo still redirects" do
+    stub_brouter_success
+
+    patch planned_route_url(@planned_route), params: {
+      planned_route: {
+        name: "Tour mis à jour",
+        sport: "bike",
+        visibility: "public",
+        waypoints_json: [ [ 2.35, 48.85 ], [ 2.36, 48.86 ] ].to_json
+      }
+    }, as: :turbo_stream
+
+    assert_redirected_to planned_route_url(@planned_route)
+    assert_equal 1234, @planned_route.reload.distance_meters
+  end
+
+  test "update with only a name renames without calling BRouter" do
+    BRouterClient.define_singleton_method(:new) { raise "BRouter should not be called" }
+    waypoints = @planned_route.waypoints
+
+    patch planned_route_url(@planned_route), params: { planned_route: { name: "Nouveau nom" } }
+
+    assert_redirected_to planned_route_url(@planned_route)
+    @planned_route.reload
+    assert_equal "Nouveau nom", @planned_route.name
+    assert_equal waypoints, @planned_route.waypoints
+    assert_equal 12500, @planned_route.distance_meters
+  end
+
+  test "update with unchanged waypoints and sport does not call BRouter" do
+    BRouterClient.define_singleton_method(:new) { raise "BRouter should not be called" }
+
+    patch planned_route_url(@planned_route), params: {
+      planned_route: {
+        name: "Même tracé",
+        sport: @planned_route.sport,
+        waypoints_json: @planned_route.waypoints.to_json
+      }
+    }
+
+    assert_redirected_to planned_route_url(@planned_route)
+    assert_equal "Même tracé", @planned_route.reload.name
+  end
+
+  test "update with only a changed sport re-routes through BRouter" do
+    stub_brouter_success
+
+    patch planned_route_url(@planned_route), params: { planned_route: { sport: "gravel_ride" } }
+
+    assert_redirected_to planned_route_url(@planned_route)
+    @planned_route.reload
+    assert_equal "gravel_ride", @planned_route.sport
+    assert_equal "trekking", @planned_route.routing_profile
+    assert_equal 1234, @planned_route.distance_meters
+  end
+
+  test "update rerenders edit when BRouter has no route for changed waypoints" do
+    stub_brouter_no_route
+
+    patch planned_route_url(@planned_route), params: {
+      planned_route: { waypoints_json: [ [ 0.0, 0.0 ], [ 100.0, 80.0 ] ].to_json }
+    }
+
+    assert_response :unprocessable_content
+    assert_equal 12500, @planned_route.reload.distance_meters
+  end
+
+  test "update rerenders edit on an invalid name" do
+    patch planned_route_url(@planned_route), params: { planned_route: { name: "" } }
+
+    assert_response :unprocessable_content
+  end
+
+  test "the visibility member route no longer exists" do
+    assert_not_respond_to self, :visibility_planned_route_url
+  end
+
+  test "show's visibility control submits to update" do
+    get planned_route_url(@planned_route)
+
+    assert_select %(form[action="#{planned_route_path(@planned_route)}"] input[type=radio][name="planned_route[visibility]"])
   end
 
   test "create routes via BRouter and persists the planned route" do
@@ -141,7 +242,7 @@ class PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
       planned_route: {
         name: @planned_route.name,
         sport: @planned_route.sport,
-        waypoints_json: @planned_route.waypoints.to_json
+        waypoints_json: [ [ 2.35, 48.85 ], [ 2.36, 48.86 ] ].to_json
       }
     }
 
