@@ -65,6 +65,7 @@ class ActivitiesController < ApplicationController
   # control sends only `visibility`; that save changes nothing else and skips
   # the edit form's side effects, such as clearing `name_pending`.
   def update
+    return update_json if request.format.json?
     return update_visibility_inline if visibility_only_update?
 
     if @activity.update(activity_params.merge(name_pending: false))
@@ -85,10 +86,32 @@ class ActivitiesController < ApplicationController
 
   def destroy
     @activity.destroy!
-    redirect_to activities_path, notice: "Activité supprimée.", status: :see_other
+    respond_to do |format|
+      format.html { redirect_to activities_path, notice: "Activité supprimée.", status: :see_other }
+      format.json { head :no_content }
+    end
   end
 
   private
+
+  # Only the sent fields change (ADR 0009). Naming a pending activity is what
+  # clears `name_pending`; the body echoes the sent fields, plus `share_url`
+  # (null unless the activity is shareable) when visibility was sent.
+  def update_json
+    attrs = activity_params
+    attrs[:name_pending] = false if attrs.key?(:name)
+
+    if @activity.update(attrs)
+      body = { id: @activity.id }
+      attrs.keys.each { |key| body[key] = @activity.public_send(key) }
+      if attrs.key?(:visibility)
+        body[:share_url] = (shared_activity_url(@activity.signed_id(purpose: :share)) if @activity.shareable_link?)
+      end
+      render json: body
+    else
+      render_json_validation_failed(@activity)
+    end
+  end
 
   def visibility_only_update?
     params[:activity].respond_to?(:keys) && params[:activity].keys == [ "visibility" ]
