@@ -78,6 +78,12 @@ android {
     // The recording service's notification needs its strings and icon under Robolectric.
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Roborazzi snapshots verify against the committed images by default;
+        // re-record them with `./gradlew :app:testDebugUnitTest -Proborazzi.record`.
+        unitTests.all { test ->
+            val mode = if (project.hasProperty("roborazzi.record")) "record" else "verify"
+            test.systemProperty("roborazzi.test.$mode", "true")
+        }
     }
 }
 
@@ -130,4 +136,10 @@ dependencies {
     // points run against the code that ships rather than against fakes.
     testImplementation("org.robolectric:robolectric:4.16")
     testImplementation("androidx.test:core-ktx:1.7.0")
+    // Roborazzi snapshots the app-owned tab bar under Robolectric's native graphics.
+    // Versions of the Compose test artifacts come from the BOM.
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.78.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.78.0")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

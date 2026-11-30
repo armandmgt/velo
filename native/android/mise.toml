@@ -58,3 +58,7 @@ run = "bundle exec fastlane beta"
 description = "Promote the latest closed-testing build to production"
 run = "bundle exec fastlane release"
 
+
+[tasks.test]
+description = "Run the JVM unit tests (Robolectric included)"
+run = "./gradlew :app:testDebugUnitTest"
