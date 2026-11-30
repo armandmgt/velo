@@ -75,6 +75,12 @@ class User < ApplicationRecord
     GearComponent.active.where(gear: gears.active).with_distance.includes(:gear).select(&:overdue?)
   end
 
+  # What the bell (web) and the tab badge (native) count: activities waiting for
+  # a name and components past their service interval — never `warning`.
+  def notification_counts
+    { awaiting_name: activities.awaiting_name.count, components_overdue: overdue_gear_components.size }
+  end
+
   private
 
   def recompute_effort_scores_later

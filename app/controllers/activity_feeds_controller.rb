@@ -11,6 +11,17 @@ class ActivityFeedsController < ApplicationController
     @running_records  = personal_records(base, running_sports)
 
     @recent_activities = base.order(start_time: :desc).limit(4)
+
+    respond_to do |format|
+      format.html
+      format.json do
+        @native_periods = DashboardStats.new(Current.user).native_periods
+        @awaiting_name = base.awaiting_name.order(start_time: :desc)
+        @overdue_components = Current.user.overdue_gear_components
+        body = render_to_string(formats: :json)
+        render json: body if stale?(etag: body)
+      end
+    end
   end
 
   private
