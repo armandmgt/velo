@@ -138,6 +138,9 @@ class PlannedRoutesController < ApplicationController
   end
 
   def render_invalid(planned_route, render_on_error)
+    section = inline_section
+    return render_invalid_inline(planned_route, section) if section
+
     respond_to do |format|
       format.json { render_json_validation_failed(planned_route) }
       format.any do
@@ -160,14 +163,6 @@ class PlannedRoutesController < ApplicationController
 
   # An inline control that fails validation gets its own section back with the
   # error, rather than the whole edit page.
-  def render_invalid(planned_route, render_on_error)
-    section = inline_section
-    return render_invalid_inline(planned_route, section) if section
-
-    flash.now[:alert] = error_sentence(planned_route)
-    render render_on_error, status: :unprocessable_content
-  end
-
   def render_invalid_inline(planned_route, section)
     error = error_sentence(planned_route)
     planned_route.restore_attributes
