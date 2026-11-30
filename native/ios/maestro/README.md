@@ -21,7 +21,9 @@ maestro test maestro
 
 - A simulator booted: `cd native/ios && mise run simulator`.
 - The Velo Debug app installed on it: `mise run debug` once.
-- Rails dev server running (`bin/dev`) so `localhost:3000` is reachable; the
+- Rails dev server running with the native profile (`bin/dev-native`, from
+  the repo root — not plain `bin/dev`, whose Herb debug markup and Hotwire
+  Spark make flows fail spuriously) so `localhost:3000` is reachable; the
   default dev user is `test@example.com` / `dev` (seeded by `db/seeds.rb`).
 
 ## Flows
