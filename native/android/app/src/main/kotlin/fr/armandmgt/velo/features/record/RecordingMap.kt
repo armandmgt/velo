@@ -188,7 +188,7 @@ private class MapHolder {
 
 /** Reads the map style URL + accent delivered in the path configuration's flat
  *  `settings` keys (see `ConfigurationsController`); same source as iOS. */
-private object AndroidMapConfig {
+internal object AndroidMapConfig {
     fun styleUrl(): String? = Hotwire.config.pathConfiguration.settings["map_style_url"] as? String
 
     fun accentColor(): Int {
@@ -204,7 +204,7 @@ private object AndroidMapConfig {
  * black when the app is backgrounded mid-recording).
  */
 @Composable
-private fun rememberRecordingMapView(): MapView {
+internal fun rememberRecordingMapView(): MapView {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember {
