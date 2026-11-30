@@ -2,10 +2,18 @@ module ApplicationHelper
   # Data hash for a navbar item that should also surface as a native bridge
   # target. When the current page provides its own `:bridge_navbar_buttons`
   # slot, the global items step aside (web dropdown still shows them; only the
-  # bridge attribute is dropped so native sees just the page's items).
+  # bridge attribute is dropped so native sees just the page's items). The same
+  # goes for modal routes (see ConfigurationsController::MODAL_PATTERNS): a native
+  # modal shows only the form's own actions (Save), never the global menu.
   def bridge_nav_item_data(extra = {})
-    return extra if content_for?(:bridge_navbar_buttons)
+    return extra if content_for?(:bridge_navbar_buttons) || native_modal_route?
     { "bridge--navbar-buttons-target": "item" }.merge(extra)
+  end
+
+  # True when the current request path is presented modally by the native
+  # shells, per the same patterns served in their path configuration.
+  def native_modal_route?
+    ConfigurationsController::MODAL_PATTERNS.any? { |pattern| request.path.match?(Regexp.new(pattern)) }
   end
 
   # DaisyUI alert modifier for a flash type. `notice` is treated as success,

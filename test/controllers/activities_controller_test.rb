@@ -18,6 +18,26 @@ class ActivitiesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "new omits the global bridge navbar items on a modal route" do
+    get new_activity_url, headers: { "User-Agent" => "Hotwire Native iOS" }
+    assert_response :success
+    assert_select "[data-bridge--navbar-buttons-target]", false
+    assert_select "[data-controller~=bridge--navbar-buttons]", false
+  end
+
+  test "index keeps the global bridge navbar items on a non-modal route" do
+    get activities_url, headers: { "User-Agent" => "Hotwire Native iOS" }
+    assert_response :success
+    assert_select "[data-controller~=bridge--navbar-buttons]"
+    assert_select "a[href='#{user_path}'][data-bridge--navbar-buttons-target=item]"
+  end
+
+  test "edit omits the global bridge navbar items on a modal route" do
+    get edit_activity_url(@activity), headers: { "User-Agent" => "Hotwire Native iOS" }
+    assert_response :success
+    assert_select "[data-bridge--navbar-buttons-target]", false
+  end
+
   # Rendered server-side for the shells only, so a browser never ships the
   # markup and there is no flash of the wrong screen.
   test "new renders the recording review chrome for the native shells only" do

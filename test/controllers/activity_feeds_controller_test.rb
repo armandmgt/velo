@@ -5,6 +5,14 @@ class ActivityFeedsControllerTest < ActionDispatch::IntegrationTest
     login(users(:one))
   end
 
+  test "native-refresh is mounted for the native shells only" do
+    get root_url
+    assert_select "[data-controller~=native-refresh]", false
+
+    get root_url, headers: { "User-Agent" => "Hotwire Native iOS" }
+    assert_select "[data-controller~=native-refresh]"
+  end
+
   test "should get dashboard" do
     get root_url
     assert_response :success
