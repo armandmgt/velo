@@ -4,7 +4,7 @@ class ActivitiesController < ApplicationController
   # for the offline upload queue.
   protect_from_forgery with: :exception, unless: -> { request.format.json? }
 
-  before_action :set_activity, only: %i[ show edit update update_visibility destroy ]
+  before_action :set_activity, only: %i[ show edit update destroy ]
 
   # Douglas-Peucker tolerance (degrees, ~33 m) for the list thumbnails. The cards
   # only draw a 60-point SVG polyline, so the full ~4k-point track is wasted
@@ -61,7 +61,12 @@ class ActivitiesController < ApplicationController
     (replay = replayed_recording) ? respond_with_created(replay) : raise
   end
 
+  # One partial update for the activity (ADR 0009). The inline visibility
+  # control sends only `visibility`; that save changes nothing else and skips
+  # the edit form's side effects, such as clearing `name_pending`.
   def update
+    return update_visibility_inline if visibility_only_update?
+
     if @activity.update(activity_params.merge(name_pending: false))
       if params[:from] == "name_prompt"
         @pending_activities = Current.user.activities.awaiting_name.order(start_time: :desc)
@@ -78,7 +83,18 @@ class ActivitiesController < ApplicationController
     end
   end
 
-  def update_visibility
+  def destroy
+    @activity.destroy!
+    redirect_to activities_path, notice: "Activité supprimée.", status: :see_other
+  end
+
+  private
+
+  def visibility_only_update?
+    params[:activity].respond_to?(:keys) && params[:activity].keys == [ "visibility" ]
+  end
+
+  def update_visibility_inline
     @activity.update!(visibility: params.require(:activity).require(:visibility))
     respond_to do |format|
       format.turbo_stream do
@@ -91,13 +107,6 @@ class ActivitiesController < ApplicationController
       format.html { redirect_to @activity, status: :see_other }
     end
   end
-
-  def destroy
-    @activity.destroy!
-    redirect_to activities_path, notice: "Activité supprimée.", status: :see_other
-  end
-
-  private
 
   def replayed_recording
     uuid = activity_params[:recording_uuid].presence

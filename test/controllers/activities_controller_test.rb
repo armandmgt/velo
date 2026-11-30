@@ -258,16 +258,37 @@ class ActivitiesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Renommée depuis l'edit", activity.reload.name
   end
 
-  test "update_visibility updates only visibility and does not clear name_pending" do
+  test "a visibility-only update changes only visibility and does not clear name_pending" do
     activity = activities(:awaiting_name)
     original_name = activity.name
-    patch visibility_activity_url(activity), params: { activity: { visibility: "shareable" } }
+    patch activity_url(activity), params: { activity: { visibility: "shareable" } }
 
     assert_redirected_to activity_url(activity)
+    assert_nil flash[:notice]
     activity.reload
     assert_equal "shareable", activity.visibility
     assert activity.name_pending, "name_pending should remain set"
     assert_equal original_name, activity.name
+  end
+
+  test "a visibility-only Turbo Stream update replaces just the share section" do
+    activity = activities(:awaiting_name)
+    patch activity_url(activity), params: { activity: { visibility: "public" } }, as: :turbo_stream
+
+    assert_response :success
+    assert_equal "text/vnd.turbo-stream.html", response.media_type
+    assert_select "turbo-stream[action=replace][target=?]", "share_section_activity_#{activity.id}"
+    assert_select "turbo-stream", count: 1
+    activity.reload
+    assert_equal "public", activity.visibility
+    assert activity.name_pending, "name_pending should remain set"
+  end
+
+  test "the share section's visibility control submits to update" do
+    activity = activities(:one)
+    get activity_url(activity)
+
+    assert_select "##{"share_section_activity_#{activity.id}"} form[action=?]", activity_path(activity)
   end
 
   # --- Gear ------------------------------------------------------------------

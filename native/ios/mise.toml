@@ -32,6 +32,7 @@ xcodebuild -project Velo.xcodeproj -scheme Velo -configuration Debug \\
 APP_PATH="build/Build/Products/Debug-iphonesimulator/Velo.app"
 xcrun simctl install "$UDID" "$APP_PATH"
 xcrun simctl launch "$UDID" fr.armandmgt.velo
+echo "Backend: run bin/dev-native from the repo root (not bin/dev) for the dev server."
 """
 
 [tasks.testflight]

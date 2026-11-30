@@ -24,8 +24,12 @@ sdk.dir=/Users/<you>/Library/Android/sdk
 1. Start the backend from the repo root:
    ```bash
    docker compose up -d db
-   bin/dev
+   bin/dev-native
    ```
+   `bin/dev-native` is `bin/dev` with Herb debug mode and Hotwire Spark
+   turned off (`VELO_NATIVE_DEV=1`): both inject dev-only markup that makes
+   the native web views misbehave (see CLAUDE.md, "Native apps"). Use it for
+   `mise run debug` and Maestro runs.
 2. Build and install on a running emulator:
    ```bash
    cd native/android

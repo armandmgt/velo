@@ -47,6 +47,7 @@ depends = ["emulator"]
 run = """
 ./gradlew :app:installDebug
 adb shell am start -n fr.armandmgt.velo/.main.LoginActivity
+echo "Backend: run bin/dev-native from the repo root (not bin/dev) for the dev server."
 """
 
 [tasks.testflight]

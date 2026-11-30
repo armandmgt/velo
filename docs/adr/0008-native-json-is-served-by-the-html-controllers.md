@@ -21,3 +21,6 @@ living in one bearer-only base class.
   older builds get a 426. The same minimum retires old path configurations
   ([ADR 0007](0007-native-screens-navigate-through-hotwire.md)). If a real fork is
   ever needed, it would be a vendor media type, not a URL prefix.
+
+The conventions these endpoints share (units, timestamps, the error envelope,
+golden files) are in [Native JSON API conventions](../native-json-api.md).

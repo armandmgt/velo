@@ -27,8 +27,12 @@ Re-run `xcodegen generate` whenever `project.yml` or the file layout changes.
 1. Start the backend from the repo root:
    ```bash
    docker compose up -d db
-   bin/dev
+   bin/dev-native
    ```
+   `bin/dev-native` is `bin/dev` with Herb debug mode and Hotwire Spark
+   turned off (`VELO_NATIVE_DEV=1`): both inject dev-only markup that makes
+   the native web views misbehave (see CLAUDE.md, "Native apps"). Use it for
+   `mise run debug` and Maestro runs.
 2. In Xcode, pick an iOS Simulator and press **Run** (⌘R).
 
 DEBUG builds point at `http://localhost:3000` (see `Sources/AppConfig.swift`).
