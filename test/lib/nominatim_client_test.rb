@@ -1,0 +1,68 @@
+require "test_helper"
+
+class NominatimClientTest < ActiveSupport::TestCase
+  test "asks MapTiler for the coordinates as lon,lat" do
+    stub_reverse_geocode
+
+    NominatimClient.new.reverse_geocode(48.8566, 2.3522)
+
+    assert_requested :get, %r{\Ahttps://api\.maptiler\.com/geocoding/2\.3522,48\.8566\.json}
+  end
+
+  test "picks the most specific place over the county, region and country" do
+    stub_maptiler_geocoding(body: fixture("reverse_geocode_town"))
+
+    assert_equal "Paris", NominatimClient.new.reverse_geocode(48.8566, 2.3522)
+  end
+
+  test "follows PLACE_PRIORITY rather than the order of the context" do
+    body = JSON.parse(fixture("reverse_geocode_town"))
+    body["features"].first["context"] = [
+      { "id" => "country.1",          "text" => "France" },
+      { "id" => "region.3001",        "text" => "Île-de-France" },
+      { "id" => "municipality.7444",  "text" => "Fontainebleau" },
+      { "id" => "locality.9",         "text" => "Le Bas-Bréau" }
+    ]
+    stub_maptiler_geocoding(body: body.to_json)
+
+    assert_equal "Le Bas-Bréau", NominatimClient.new.reverse_geocode(48.40, 2.70)
+  end
+
+  test "falls back to the county when there is no town" do
+    stub_maptiler_geocoding(body: fixture("reverse_geocode_rural"))
+
+    assert_equal "Seine-et-Marne", NominatimClient.new.reverse_geocode(48.40, 2.70)
+  end
+
+  test "falls back to the feature's own name when the context has no place" do
+    body = JSON.parse(fixture("reverse_geocode_road_only"))
+    body["features"].first.merge!("text" => "Lac de Guerlédan", "place_type" => [ "poi" ])
+    stub_maptiler_geocoding(body: body.to_json)
+
+    assert_equal "Lac de Guerlédan", NominatimClient.new.reverse_geocode(48.20, -3.05)
+  end
+
+  test "does not fall back to a road's name" do
+    stub_maptiler_geocoding(body: fixture("reverse_geocode_road_only"))
+
+    assert_nil NominatimClient.new.reverse_geocode(0.0, 0.0)
+  end
+
+  test "returns nil when nothing is found" do
+    stub_maptiler_geocoding(body: { type: "FeatureCollection", features: [] }.to_json)
+
+    assert_nil NominatimClient.new.reverse_geocode(0.0, 0.0)
+  end
+
+  test "returns nil on a non-success response" do
+    stub_maptiler_geocoding(body: { message: "Invalid key" }.to_json, status: 403)
+
+    assert_nil NominatimClient.new.reverse_geocode(48.8566, 2.3522)
+  end
+
+  private
+
+  def fixture(name)
+    file_fixture("maptiler/#{name}.json").read
+  end
+end

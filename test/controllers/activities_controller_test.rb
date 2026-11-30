@@ -4,6 +4,8 @@ class ActivitiesControllerTest < ActionDispatch::IntegrationTest
   setup do
     @activity = activities(:one)
     login(users(:one))
+    # Create geocodes the upload's first fix; answer from a fixture, never MapTiler.
+    stub_reverse_geocode
   end
 
   test "should get index" do
@@ -44,6 +46,16 @@ class ActivitiesControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to activity_url(Activity.last)
     assert_operator Activity.last.distance.to_f, :>, 0
+  end
+
+  test "an upload is located from its first fix by the reverse geocoder" do
+    stub_reverse_geocode(place: "Fontainebleau")
+
+    post activities_url, params: { activity: { name: "GPX upload", sport: "bike", source_file: file_fixture_upload("gpx/ride.gpx") } }
+
+    assert_equal "Fontainebleau", Activity.last.location
+    # ride.gpx starts at lat 48.851, lon 2.353859; MapTiler takes lon,lat.
+    assert_requested :get, %r{\Ahttps://api\.maptiler\.com/geocoding/2\.353859,48\.851\.json}, times: 1
   end
 
   # The native recorder uploads multipart/form-data (the GPX file) while asking
