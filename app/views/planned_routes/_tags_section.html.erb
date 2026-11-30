@@ -1,0 +1,51 @@
+<%# locals: (planned_route:, error: nil) %>
+<%# Every add/remove submits the full new tag list through the regular `update`. %>
+<% tags = planned_route.tags %>
+<% suggestions = Current.user.tag_names.reject { |name| tags.any? { |tag| tag.casecmp?(name) } } %>
+
+<div id="<%= dom_id(planned_route, :tags_section) %>">
+  <h2 class="sr-only"><%= t("planned_route.tags.legend") %></h2>
+
+  <ul class="flex flex-wrap items-center gap-2 list-none p-0 m-0">
+    <% tags.each do |tag| %>
+      <li class="m-0 p-0 badge badge-lg gap-1 pr-1">
+        <span><%= tag %></span>
+        <%= form_with model: planned_route, url: planned_route_path(planned_route), method: :patch, class: "contents" do |form| %>
+          <%= hidden_field_tag "planned_route[tags][]", "", id: nil %>
+          <% (tags - [ tag ]).each do |other| %>
+            <%= hidden_field_tag "planned_route[tags][]", other, id: nil %>
+          <% end %>
+          <button type="submit" class="btn btn-ghost btn-xs btn-circle size-5 min-h-0"
+                  aria-label="<%= t("planned_route.tags.remove", tag: tag) %>">
+            <%= icon "x", class: "size-3" %>
+          </button>
+        <% end %>
+      </li>
+    <% end %>
+
+    <li class="m-0 p-0">
+      <%= form_with model: planned_route, url: planned_route_path(planned_route), method: :patch,
+                    data: { controller: "tag-input" } do |form| %>
+        <%= hidden_field_tag "planned_route[tags][]", "", id: nil %>
+        <% tags.each do |tag| %>
+          <%= hidden_field_tag "planned_route[tags][]", tag, id: nil %>
+        <% end %>
+        <% list_id = dom_id(planned_route, :tag_suggestions) %>
+        <input type="text" name="planned_route[tags][]" list="<%= list_id %>" autocomplete="off"
+               aria-label="<%= t("planned_route.tags.add_label") %>"
+               placeholder="<%= t("planned_route.tags.add_placeholder") %>"
+               class="input input-sm w-44 max-w-full"
+               data-action="keydown->tag-input#commaSubmits">
+        <datalist id="<%= list_id %>">
+          <% suggestions.each do |name| %>
+            <option value="<%= name %>"></option>
+          <% end %>
+        </datalist>
+      <% end %>
+    </li>
+  </ul>
+
+  <% if error %>
+    <p class="text-error text-sm mt-1" role="alert"><%= error %></p>
+  <% end %>
+</div>

@@ -113,4 +113,14 @@ class UserTest < ActiveSupport::TestCase
     assert_equal 266, user.suggested_ftp
     assert_nil user.reload.ftp
   end
+
+  test "tag_names lists the user's distinct tags, first spelling, sorted ignoring case and accents" do
+    user = users(:one)
+    waypoints = planned_routes(:one).waypoints
+    user.planned_routes.create!(name: "A", sport: "bike", waypoints: waypoints, tags: [ "Boucle", "été" ], created_at: 2.days.ago)
+    user.planned_routes.create!(name: "B", sport: "bike", waypoints: waypoints, tags: [ "boucle", "étape", "alpha" ], created_at: 1.day.ago)
+    users(:two).planned_routes.create!(name: "C", sport: "bike", waypoints: waypoints, tags: [ "secret" ])
+
+    assert_equal %w[alpha Boucle étape été], user.tag_names
+  end
 end

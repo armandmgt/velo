@@ -11,7 +11,24 @@
     <% end %>
   </header>
 
-  <% if @planned_routes.empty? %>
+  <% if @tag_names.any? %>
+    <nav id="tag_filter" aria-label="<%= t("planned_route.tags.filter_label") %>" class="flex flex-wrap gap-2 mb-4">
+      <% @tag_names.each do |tag| %>
+        <% selected = @selected_tags.any? { |name| name.casecmp?(tag) } %>
+        <% toggled = selected ? @selected_tags.reject { |name| name.casecmp?(tag) } : @selected_tags + [ tag ] %>
+        <%= link_to tag, planned_routes_path(tags: toggled.presence),
+                    class: "badge badge-lg #{selected ? 'badge-primary' : 'badge-outline'}",
+                    aria: { pressed: selected } %>
+      <% end %>
+    </nav>
+  <% end %>
+
+  <% if @planned_routes.empty? && @selected_tags.any? %>
+    <p class="opacity-60">
+      <%= t("planned_route.index.no_match") %>
+      <%= link_to t("planned_route.index.clear_filter"), planned_routes_path, class: "link" %>
+    </p>
+  <% elsif @planned_routes.empty? %>
     <p class="opacity-60"><%= t("planned_route.index.empty") %></p>
   <% else %>
     <div id="planned_routes" class="grid grid-cols-1 sm:grid-cols-2 gap-3">

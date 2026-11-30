@@ -7,13 +7,16 @@ class PlannedRoutesController < ApplicationController
   # Inline controls on the show page, keyed by the attributes they submit, and
   # the section a Turbo Stream reply replaces for each.
   INLINE_SECTIONS = {
-    %w[ visibility ] => { id: :share_section, partial: "planned_routes/share_section" }
+    %w[ visibility ] => { id: :share_section, partial: "planned_routes/share_section" },
+    %w[ tags ]       => { id: :tags_section,  partial: "planned_routes/tags_section" }
   }.freeze
 
   before_action :set_planned_route, only: %i[ show edit update destroy ]
 
   def index
-    @planned_routes = Current.user.planned_routes.recent
+    @tag_names = Current.user.tag_names
+    @selected_tags = PlannedRoute.normalize_tags(params[:tags])
+    @planned_routes = Current.user.planned_routes.tagged_with_all(@selected_tags).recent
   end
 
   def show
@@ -121,8 +124,7 @@ class PlannedRoutesController < ApplicationController
 
   def persist_with_routing(planned_route, success_flash:, render_on_error:)
     if planned_route.invalid?
-      flash.now[:alert] = error_sentence(planned_route)
-      return render render_on_error, status: :unprocessable_content
+      return render_invalid(planned_route, render_on_error)
     end
 
     route!(planned_route) if routing_inputs_changed?(planned_route)
@@ -130,8 +132,7 @@ class PlannedRoutesController < ApplicationController
     if planned_route.save
       respond_after_save(planned_route, success_flash)
     else
-      flash.now[:alert] = error_sentence(planned_route)
-      render render_on_error, status: :unprocessable_content
+      render_invalid(planned_route, render_on_error)
     end
   rescue BRouterClient::NoRouteFound
     flash.now[:alert] = t("planned_route.errors.no_route")
@@ -140,6 +141,30 @@ class PlannedRoutesController < ApplicationController
     Rails.logger.warn("BRouter failed: #{e.message}")
     flash.now[:alert] = t("planned_route.errors.routing_failed")
     render render_on_error, status: :unprocessable_content
+  end
+
+  # An inline control that fails validation gets its own section back with the
+  # error, rather than the whole edit page.
+  def render_invalid(planned_route, render_on_error)
+    section = inline_section
+    return render_invalid_inline(planned_route, section) if section
+
+    flash.now[:alert] = error_sentence(planned_route)
+    render render_on_error, status: :unprocessable_content
+  end
+
+  def render_invalid_inline(planned_route, section)
+    error = error_sentence(planned_route)
+    planned_route.restore_attributes
+    render turbo_stream: turbo_stream.replace(
+      helpers.dom_id(planned_route, section[:id]),
+      partial: section[:partial],
+      locals: { planned_route: planned_route, error: error }
+    ), status: :unprocessable_content
+  end
+
+  def inline_section
+    INLINE_SECTIONS[planned_route_params.keys.sort] if request.format.turbo_stream?
   end
 
   def routing_inputs_changed?(planned_route)
@@ -160,7 +185,7 @@ class PlannedRoutesController < ApplicationController
   end
 
   def respond_after_save(planned_route, success_flash)
-    section = INLINE_SECTIONS[planned_route_params.keys.sort] if request.format.turbo_stream?
+    section = inline_section
 
     if section
       render turbo_stream: turbo_stream.replace(
@@ -178,7 +203,7 @@ class PlannedRoutesController < ApplicationController
   # malformed value becomes [] so validation rejects it.
   def planned_route_params
     @planned_route_params ||= begin
-      permitted = params.require(:planned_route).permit(:name, :sport, :visibility, :waypoints_json).to_h
+      permitted = params.require(:planned_route).permit(:name, :sport, :visibility, :waypoints_json, tags: []).to_h
       if permitted.key?("waypoints_json")
         permitted["waypoints"] = parse_waypoints_json(permitted.delete("waypoints_json"))
       end
