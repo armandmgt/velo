@@ -46,6 +46,15 @@ class ActivitiesControllerTest < ActionDispatch::IntegrationTest
     assert_operator Activity.last.distance.to_f, :>, 0
   end
 
+  test "create names the activity after the reverse-geocoded place of its first fix" do
+    stub_reverse_geocode(place: "Grenoble")
+
+    post activities_url, params: { activity: { name: "GPX upload", sport: "bike", source_file: file_fixture_upload("gpx/ride.gpx") } }
+
+    assert_equal "Grenoble", Activity.last.location
+    assert_requested :get, MaptilerHelper::REVERSE_GEOCODE_URL, times: 1
+  end
+
   # The native recorder uploads multipart/form-data (the GPX file) while asking
   # for JSON back via the Accept header — not a JSON-encoded body.
   test "JSON create returns the activity id and url with a 201 and Location header" do
