@@ -380,14 +380,19 @@ export default class extends Controller {
 
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}))
-        this.#setError(payload.error || "routing_failed")
+        this.#setError(payload.error?.code || "routing_failed")
         return
       }
 
       const data = await response.json()
-      this.#routeCoordinates = data.coordinates || data.geojson?.geometry?.coordinates || []
-      this.#setRouteGeojson({ type: "FeatureCollection", features: [ data.geojson ] })
-      this.#setFitBounds(data.geojson)
+      this.#routeCoordinates = data.coordinates || []
+      const feature = {
+        type: "Feature",
+        geometry: { type: "LineString", coordinates: this.#routeCoordinates },
+        properties: {}
+      }
+      this.#setRouteGeojson({ type: "FeatureCollection", features: [ feature ] })
+      this.#setFitBounds(feature)
       this.#updateStats(data.distance_meters, data.elevation_gain_meters)
       this.#pushElevation(data.elevation_samples)
     } catch (err) {
@@ -423,7 +428,7 @@ export default class extends Controller {
       })
 
       const payload = await response.json().catch(() => ({}))
-      if (!response.ok) return this.#failImport(payload.error || "gpx_unreadable")
+      if (!response.ok) return this.#failImport(payload.error?.code || "gpx_unreadable")
 
       const waypoints = Array.isArray(payload.waypoints) ? payload.waypoints : []
       if (waypoints.length < 2) return this.#failImport("gpx_no_points")

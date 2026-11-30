@@ -22,6 +22,7 @@ class PlannedRoutesController < ApplicationController
   def show
     respond_to do |format|
       format.html
+      format.json { render json: route_editor_json(@planned_route) }
       format.gpx do
         send_data @planned_route.to_gpx,
                   filename: "#{@planned_route.name.parameterize.presence || 'route'}.gpx",
@@ -52,7 +53,10 @@ class PlannedRoutesController < ApplicationController
 
   def destroy
     @planned_route.destroy!
-    redirect_to planned_routes_path, notice: t("planned_route.flash.deleted"), status: :see_other
+    respond_to do |format|
+      format.html { redirect_to planned_routes_path, notice: t("planned_route.flash.deleted"), status: :see_other }
+      format.json { head :no_content }
+    end
   end
 
   # Multipart. Body: gpx_source=<file>
@@ -82,38 +86,32 @@ class PlannedRoutesController < ApplicationController
   end
 
   # JSON. Body: { sport: "bike", waypoints: [[lon, lat], ...] }
-  # Returns: { geojson:, distance_meters:, elevation_gain_meters:, elevation_samples: }
+  # Returns: { coordinates:, distance_meters:, elevation_gain_meters:, elevation_samples: }
+  # Errors use the envelope: invalid_input, too_many_waypoints, no_route (422), routing_failed (502).
   def preview
     sport, waypoints = parse_preview_body
 
-    return render json: { error: "invalid_input" }, status: :unprocessable_content unless PlannedRoute.sports.key?(sport)
+    return render_json_error(:invalid_input, status: :unprocessable_content) unless PlannedRoute.sports.key?(sport)
 
     if waypoints.length > PlannedRoute::MAX_WAYPOINTS
-      return render json: { error: "too_many_waypoints" }, status: :unprocessable_content
+      return render_json_error(:too_many_waypoints, status: :unprocessable_content)
     end
 
-    unless valid_waypoints?(waypoints)
-      return render json: { error: "invalid_input" }, status: :unprocessable_content
-    end
+    return render_json_error(:invalid_input, status: :unprocessable_content) unless valid_waypoints?(waypoints)
 
     result = RoutePlanner.new(sport: sport, waypoints: waypoints).call
 
     render json: {
-      geojson: {
-        type: "Feature",
-        geometry: { type: "LineString", coordinates: result.coordinates },
-        properties: {}
-      },
       coordinates: result.coordinates,
       distance_meters: result.distance_meters,
       elevation_gain_meters: result.elevation_gain_meters,
       elevation_samples: result.elevation_samples
     }
   rescue BRouterClient::NoRouteFound
-    render json: { error: "no_route" }, status: :unprocessable_content
+    render_json_error :no_route, status: :unprocessable_content
   rescue BRouterClient::Error => e
     Rails.logger.warn("BRouter failed: #{e.message}")
-    render json: { error: "routing_failed" }, status: :bad_gateway
+    render_json_error :routing_failed, status: :bad_gateway
   end
 
   private
@@ -123,9 +121,7 @@ class PlannedRoutesController < ApplicationController
   end
 
   def persist_with_routing(planned_route, success_flash:, render_on_error:)
-    if planned_route.invalid?
-      return render_invalid(planned_route, render_on_error)
-    end
+    return render_invalid(planned_route, render_on_error) if planned_route.invalid?
 
     route!(planned_route) if routing_inputs_changed?(planned_route)
 
@@ -135,12 +131,31 @@ class PlannedRoutesController < ApplicationController
       render_invalid(planned_route, render_on_error)
     end
   rescue BRouterClient::NoRouteFound
-    flash.now[:alert] = t("planned_route.errors.no_route")
-    render render_on_error, status: :unprocessable_content
+    render_routing_error(:no_route, :unprocessable_content, render_on_error)
   rescue BRouterClient::Error => e
     Rails.logger.warn("BRouter failed: #{e.message}")
-    flash.now[:alert] = t("planned_route.errors.routing_failed")
-    render render_on_error, status: :unprocessable_content
+    render_routing_error(:routing_failed, :bad_gateway, render_on_error)
+  end
+
+  def render_invalid(planned_route, render_on_error)
+    respond_to do |format|
+      format.json { render_json_validation_failed(planned_route) }
+      format.any do
+        flash.now[:alert] = error_sentence(planned_route)
+        render render_on_error, status: :unprocessable_content
+      end
+    end
+  end
+
+  # The web re-renders the form (422); JSON gets the envelope, 502 when BRouter is down.
+  def render_routing_error(code, json_status, render_on_error)
+    respond_to do |format|
+      format.json { render_json_error code, status: json_status }
+      format.any do
+        flash.now[:alert] = t("planned_route.errors.#{code}")
+        render render_on_error, status: :unprocessable_content
+      end
+    end
   end
 
   # An inline control that fails validation gets its own section back with the
@@ -187,6 +202,8 @@ class PlannedRoutesController < ApplicationController
   def respond_after_save(planned_route, success_flash)
     section = inline_section
 
+    return render_route_json(planned_route) if request.format.json?
+
     if section
       render turbo_stream: turbo_stream.replace(
         helpers.dom_id(planned_route, section[:id]),
@@ -198,17 +215,54 @@ class PlannedRoutesController < ApplicationController
     end
   end
 
+  def render_route_json(planned_route)
+    render json: route_json(planned_route), status: planned_route.previously_new_record? ? :created : :ok
+  end
+
+  def route_json(planned_route)
+    {
+      id: planned_route.id,
+      name: planned_route.name,
+      sport: planned_route.sport,
+      visibility: planned_route.visibility,
+      distance_meters: planned_route.distance_meters,
+      elevation_gain_meters: planned_route.elevation_gain_meters
+    }
+  end
+
+  # What the native editor opens with: waypoints plus the stored route, so no BRouter call.
+  def route_editor_json(planned_route)
+    route_json(planned_route).merge(
+      waypoints: planned_route.waypoints,
+      coordinates: planned_route.path_coordinates,
+      elevation_samples: planned_route.elevation_samples || []
+    )
+  end
+
   # Only the keys actually sent come back, so an update leaves the rest alone.
   # `waypoints` appears only when `waypoints_json` was sent; a sent-but-blank or
   # malformed value becomes [] so validation rejects it.
   def planned_route_params
     @planned_route_params ||= begin
-      permitted = params.require(:planned_route).permit(:name, :sport, :visibility, :waypoints_json, tags: []).to_h
+      raw = params.require(:planned_route)
+      permitted = raw.permit(:name, :sport, :visibility, :waypoints_json, tags: []).to_h
       if permitted.key?("waypoints_json")
         permitted["waypoints"] = parse_waypoints_json(permitted.delete("waypoints_json"))
+      elsif raw.key?(:waypoints)
+        permitted["waypoints"] = json_waypoints(raw[:waypoints])
       end
       permitted
     end
+  end
+
+  # JSON bodies carry waypoints as a real array. Strong parameters can't permit
+  # an array of arrays, so only the shape is kept here and the model's
+  # validation rejects anything that isn't [[lon, lat], ...] numbers. Anything
+  # else sent in its place becomes an invalid (empty) list.
+  def json_waypoints(raw)
+    return [] unless raw.is_a?(Array)
+
+    raw.map { |pair| pair.is_a?(Array) ? pair : nil }
   end
 
   def parse_waypoints_json(raw)
@@ -243,7 +297,7 @@ class PlannedRoutesController < ApplicationController
   end
 
   def render_gpx_error(code, status: :unprocessable_content)
-    render json: { error: code }, status: status
+    render_json_error code, status: status
   end
 
   def error_sentence(record)
