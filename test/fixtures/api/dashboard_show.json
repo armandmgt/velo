@@ -233,8 +233,7 @@
       "location": "Paris",
       "distance": 40000.0,
       "moving_time": 3600,
-      "elevation_gain": 400.0,
-      "name_pending": false
+      "total_elevation_gain": 400.0
     },
     {
       "id": 9000013,
@@ -244,8 +243,7 @@
       "location": "Paris",
       "distance": 5000.0,
       "moving_time": 3600,
-      "elevation_gain": null,
-      "name_pending": true
+      "total_elevation_gain": null
     },
     {
       "id": 9000011,
@@ -255,8 +253,7 @@
       "location": "Paris",
       "distance": 10000.0,
       "moving_time": 3600,
-      "elevation_gain": 50.0,
-      "name_pending": false
+      "total_elevation_gain": 50.0
     },
     {
       "id": 9000012,
@@ -266,8 +263,7 @@
       "location": "Paris",
       "distance": 90000.0,
       "moving_time": 3600,
-      "elevation_gain": 900.0,
-      "name_pending": false
+      "total_elevation_gain": 900.0
     }
   ]
 }
