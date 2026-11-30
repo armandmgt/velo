@@ -88,6 +88,26 @@ build, install with `./gradlew :app:installDebug -Pvelo.nativeActivities=true`:
 that loads `src/debug/assets/json/path-configuration-native-activities.json`
 (a bundled copy of the config plus the `/activities` rule) instead of the served one.
 
+## Native Tableau de bord
+
+`features/dashboard/` is the native tab root (`GET /.json`, `/notifications.json`,
+`PATCH /activities/:id.json` for the inline naming). `DashboardModel` holds the
+refetch rules (screen becomes visible, pull-to-refresh, re-tapping the tab) and
+the naming flow; `NotificationBadge` feeds the count on the Tableau de bord tab
+(refetched on app foreground and after every dashboard fetch; Hotwire pages set
+it over the `notification-count` bridge). Rows hand a path (`/activities/12`,
+`/gears/3`, `/records`) to the Hotwire navigator.
+
+The served path configuration does not map `/` to it yet. To try it in a Debug
+build, switch it on with a marker file and restart the app (it then loads the
+bundled `src/debug/assets/json/path-configuration-native-dashboard.json`
+instead of the server's config):
+
+```bash
+adb shell run-as fr.armandmgt.velo touch files/native_dashboard   # on
+adb shell run-as fr.armandmgt.velo rm files/native_dashboard      # off
+```
+
 ## Tests
 
 ```bash
