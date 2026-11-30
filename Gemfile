@@ -52,3 +52,5 @@ group :test do
   gem "selenium-webdriver"
   gem "webmock"
 end
+
+gem "pagy", "~> 43.8"

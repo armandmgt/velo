@@ -1,0 +1,25 @@
+{
+  "activities": [
+    {
+      "id": 1067776785,
+      "name": "Doublon",
+      "sport": "walk",
+      "start_time": "2026-01-03T10:00:00+01:00",
+      "location": "Annecy",
+      "distance": 2000.0,
+      "moving_time": 1800,
+      "total_elevation_gain": null
+    },
+    {
+      "id": 451765692,
+      "name": "Randonnée",
+      "sport": "hike",
+      "start_time": "2026-01-03T10:00:00+01:00",
+      "location": "Annecy",
+      "distance": null,
+      "moving_time": 12000,
+      "total_elevation_gain": 850.0
+    }
+  ],
+  "next_page": null
+}

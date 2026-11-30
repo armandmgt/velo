@@ -14,3 +14,9 @@ unverified:
   email_address: unverified@example.com
   password_digest: <%= password_digest %>
   email_verified_at:
+
+# Owns only the fixed-date activities the activities list golden files read.
+lister:
+  email_address: lister@example.com
+  password_digest: <%= password_digest %>
+  email_verified_at: <%= 1.day.ago.to_fs(:db) %>
