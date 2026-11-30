@@ -21,7 +21,7 @@
   "description": "Super sortie",
   "visibility": "shareable",
   "map_hidden": false,
-  "share_url": "http://www.example.com/a/eyJfcmFpbHMiOnsiZGF0YSI6OTAwMSwicHVyIjoiYWN0aXZpdHkvc2hhcmUifX0--1a735d5857d302aacbb98ac601ff0145db7d753503389ead48b4a822695d6ecf",
+  "share_url": "http://www.example.com/a/eyJfcmFpbHMiOnsiZGF0YSI6OTAwMSwicHVyIjoiYWN0aXZpdHkvc2hhcmUifX0--<signature>",
   "gear": {
     "id": 411629426,
     "name": "Vélo de course",

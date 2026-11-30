@@ -5,7 +5,7 @@ user = @activity.user
 located_elapsed = @activity.located_elapsed_seconds
 elapsed_at = ->(index) { located_elapsed[index] if index }
 
-json.partial! "activities/activity_summary", activity: @activity
+json.partial! "activities/activity_headline", activity: @activity
 json.description @activity.description
 json.visibility @activity.visibility
 json.map_hidden @activity.map_hidden

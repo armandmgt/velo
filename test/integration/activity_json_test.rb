@@ -123,7 +123,9 @@ class ActivityJsonTest < ActionDispatch::IntegrationTest
     get activity_path(activity, format: :json)
 
     assert_response :success
-    assert_golden "activity_show"
+    # The share signature depends on the environment's secret key base, so the golden masks it.
+    body = response.parsed_body
+    assert_golden "activity_show", body.merge("share_url" => body["share_url"].sub(/--\h+\z/, "--<signature>"))
   end
 
   test "show of an activity without GPS" do
