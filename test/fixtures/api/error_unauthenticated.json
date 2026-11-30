@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "unauthenticated",
+    "message": "Votre session a expiré. Reconnectez-vous."
+  }
+}

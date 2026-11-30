@@ -521,7 +521,9 @@ fr:
   # by the native apps, so a full French sentence.
   api:
     errors:
+      forbidden: "Cette action n'est pas autorisée."
       not_found: "Cet élément est introuvable."
+      rate_limited: "Trop de tentatives. Veuillez réessayer plus tard."
       unauthenticated: "Votre session a expiré. Reconnectez-vous."
       upgrade_required: "Cette version de l'application n'est plus prise en charge. Mettez-la à jour pour continuer."
       validation_failed: "Certaines informations ne sont pas valides."
