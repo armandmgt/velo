@@ -89,7 +89,7 @@ class ReviewAccountTest < ActionDispatch::IntegrationTest
     smoke = User.create!(email_address: "smoke@example.com", password: "password")
     ENV["SMOKE_ACCOUNT_EMAIL"] = "Smoke@example.com"
 
-    assert_raises(SystemExit) { capture_io { run_task("smoke@example.com") } }
+    assert_raises(SystemExit) { run_task("smoke@example.com") }
 
     assert_equal 0, smoke.activities.count
     assert_equal 0, smoke.gears.count
@@ -97,11 +97,11 @@ class ReviewAccountTest < ActionDispatch::IntegrationTest
 
   test "refuses an account holding data it did not seed" do
     assert_no_difference -> { Activity.count } do
-      assert_raises(SystemExit) { capture_io { run_task(users(:one).email_address) } }
+      assert_raises(SystemExit) { run_task(users(:one).email_address) }
     end
   end
 
   test "refuses without an EMAIL" do
-    assert_raises(SystemExit) { capture_io { run_task("") } }
+    assert_raises(SystemExit) { run_task("") }
   end
 end
