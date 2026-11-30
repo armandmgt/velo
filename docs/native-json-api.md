@@ -1,0 +1,88 @@
+# Native JSON API conventions
+
+How the JSON that the native screens read is shaped. The decision to serve it
+from the HTML controllers is [ADR 0008](adr/0008-native-json-is-served-by-the-html-controllers.md);
+this page is the house style every `format.json` branch follows.
+
+## Values
+
+- **SI units only:** metres, seconds, metres per second, watts, bpm. No km, km/h
+  or pace. All display formatting happens in the app.
+- **Timestamps** are ISO 8601 with an offset (`2026-01-15T10:30:00+01:00`).
+  Durations are a number of seconds, not an ISO 8601 duration.
+- **Enums** are their Rails keys (`"mountain_bike_ride"`, `"private"`), never a
+  translated label.
+- **No French strings**, except the error `message` below. User-entered text
+  (activity names, descriptions) is data, not a label, and comes back as typed.
+- Large numeric series are plain arrays, not one object per point.
+
+## Changes are additive only
+
+There's no version in the URL or in a header. Add fields and endpoints freely;
+never rename, retype or remove one that a shipped build reads. To change one,
+ship its replacement beside it, then remove the old one only once
+`NativeClient::MINIMUM_NATIVE_BUILD` is past every build that reads it.
+
+## Native builds
+
+The apps send `Velo-iOS/<build>` or `Velo-Android/<build>` as their User-Agent
+(`NativeClient.from_user_agent`). On JSON, a build below its platform's
+`MINIMUM_NATIVE_BUILD` gets a **426** `upgrade_required` before authentication,
+and the app shows an "update the app" screen. `allow_browser` doesn't guard
+these User-Agents, so they get through.
+
+## Errors
+
+One envelope, rendered with `render_json_error(code, status:, fields: nil)`:
+
+```json
+{ "error": { "code": "validation_failed", "message": "Certaines informations ne sont pas valides.", "fields": { "name": ["blank"] } } }
+```
+
+- `code` is what the app branches on.
+- `message` is French, written on the server and ready to show. It comes from
+  `api.errors.<code>` in `config/locales/fr.yml`.
+- `fields` is only present on `validation_failed`
+  (`render_json_validation_failed(record)`): each attribute maps to its error
+  keys (`blank`, `too_long`, …).
+
+| Status | `code` |
+|---|---|
+| 401 | `unauthenticated` |
+| 404 | `not_found`, also for another user's record. `ActiveRecord::RecordNotFound` renders it on JSON. |
+| 422 | `validation_failed`, or a domain code (`no_route`, `too_many_waypoints`, …) |
+| 426 | `upgrade_required` |
+| 502 | `routing_failed` |
+
+The planner's `{ "error": "code" }` and `activities#create`'s `{ "errors": [...] }`
+predate the envelope. The planner moves to it in #79. `activities#create` keeps
+its shape until `MINIMUM_NATIVE_BUILD` is past the builds that read it.
+
+## No redirects
+
+Every action the apps call has an explicit `format.json` branch: `DELETE` → 204,
+`PATCH` → 200 with the updated fields. An `after_action` in `ApplicationController`
+raises `JsonRedirectError` when a JSON response is a 3xx, in development and
+test, so a forgotten branch fails CI. Production only logs it.
+
+## Tests and golden files
+
+Each endpoint has an `ActionDispatch::IntegrationTest` covering 401, another
+user's record (404), the happy path and its errors. The happy path is compared
+to a committed golden file:
+
+```ruby
+class ActivitiesJsonTest < ActionDispatch::IntegrationTest
+  golden_clock # pins `now` to GoldenFileHelper::GOLDEN_NOW
+
+  test "show" do
+    get activity_path(activities(:one), format: :json), headers: …
+    assert_golden "activity_show" # test/fixtures/api/activity_show.json
+  end
+end
+```
+
+`UPDATE_GOLDEN=1 bin/rails test …` rewrites the files; review the diff before
+committing. The iOS and Android decoder tests read the same files, so golden
+output must be deterministic: use fixtures (stable ids), `golden_clock`, and no
+random or wall-clock values.

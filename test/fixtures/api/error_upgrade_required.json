@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "upgrade_required",
+    "message": "Cette version de l'application n'est plus prise en charge. Mettez-la à jour pour continuer."
+  }
+}
