@@ -1,0 +1,7 @@
+{
+  "token": "tok_golden_example",
+  "user": {
+    "id": 1,
+    "email_address": "one@example.com"
+  }
+}

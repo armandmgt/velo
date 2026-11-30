@@ -2,6 +2,9 @@
 <resources>
     <string name="app_name">Velo</string>
     <string name="menu_open">Menu</string>
+    <string name="update_required_title">Mise à jour nécessaire</string>
+    <string name="update_required_message">Cette version de l\'application n\'est plus prise en charge. Mettez-la à jour pour continuer.</string>
+    <string name="update_required_action">Mettre à jour</string>
     <string name="download_started">Téléchargement en cours…</string>
     <string name="record">Enregistrer</string>
     <string name="record_in_progress">Enregistrement en cours</string>

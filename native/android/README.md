@@ -60,6 +60,18 @@ the native shell (the web navbar is hidden for native clients by `native.css`).
 | `res/xml/network_security_config.xml` | Dev cleartext whitelist |
 | `app/src/main/assets/json/path-configuration.json` | Bundled fallback path config |
 
+## Native API client and token
+
+`auth/AuthSession` owns the one OkHttp client every native screen uses. After
+sign-in, `AuthenticationComponent` (the `bridge--authentication` connect event)
+swaps the webview cookie for a bearer token via `GET /session.json`; the token
+is AES-GCM encrypted with a Keystore key in `filesDir/native_token.bin`. The
+client adds `Authorization: Bearer` and `User-Agent: Velo-Android/<versionCode>`,
+re-exchanges once on a 401, and signs out locally on a second one. Activities
+observe `AuthSession.state` and swap their root (`LoginActivity`, `MainActivity`,
+`UpdateRequiredActivity` on a 426). Sign-out goes through `signOutLocally()`.
+JVM tests (`MockWebServer`) are in `src/test/.../auth/`.
+
 ## Release to Google Play (closed testing → production)
 
 Releases are managed with [fastlane](https://docs.fastlane.tools/) — version
