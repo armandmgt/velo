@@ -44,7 +44,6 @@ Rails.application.routes.draw do
   resource :activity_feeds
   resource :forme, only: :show
   resources :activities do
-    patch :visibility, on: :member, action: :update_visibility
     resources :segments, only: %i[ new create ]
   end
   resources :gears do
