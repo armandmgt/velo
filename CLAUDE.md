@@ -45,6 +45,7 @@ password; the pre-fill expects `dev`.
 ### Pull Requests
 
 - Open PRs with `gh pr create --base main`.
+- **Write the PR body with the `mattpocock-skills:pr` skill** (invoke it before opening the PR): Summary, Evidence (before/after), Merge Danger. If the skill isn't available, use those three headings anyway. End the body with `Closes #<issue>` when the PR resolves an issue.
 - **Capturing UI screenshots:** reuse the Capybara/Selenium system-test harness — write a throwaway test under `test/system/` that logs in (`login(users(:one))`, password `password`), opens the UI, and calls `page.save_screenshot(Rails.root.join("tmp/<name>.png").to_s)`, then delete the test after the run. **Always capture both a desktop and a mobile view** (not just one). For the mobile view, resize first: `page.driver.browser.manage.window.resize_to(390, 844)`, then re-`visit` and save a separate `<name>-mobile.png`. Embed both in the PR body.
   - Before running, build CSS with `bin/rails tailwindcss:build` (`bin/rails server` alone does **not** compile Tailwind, so screenshots come out unstyled).
   - The test DB load shells out to `psql`: put a real PostgreSQL client on `PATH` (not a mise shim) and pass `PGHOST=localhost PGUSER=velo PGPASSWORD=password`. If the test DB is stale, drop/recreate `velo_test` and load `db/structure.sql` with that `psql`.
