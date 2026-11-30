@@ -260,6 +260,19 @@ class ActivitiesControllerTest < ActionDispatch::IntegrationTest
     refute activity.reload.name_pending
   end
 
+  # The model's refresh broadcast carries the form's request_id, which Turbo
+  # ignores on the page that sent it, so the stream itself has to update the card.
+  test "inline rename replaces the activity card with the new name" do
+    activity = activities(:awaiting_name)
+    patch activity_url(activity),
+          params: { from: "name_prompt", activity: { name: "Sortie nommée" } },
+          as: :turbo_stream
+
+    assert_select "turbo-stream[action=replace][target=?]", "activity_#{activity.id}" do
+      assert_select "template", text: /Sortie nommée/
+    end
+  end
+
   test "update from edit page redirects to show" do
     activity = activities(:one)
     patch activity_url(activity),
