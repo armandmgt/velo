@@ -1,0 +1,44 @@
+{
+  "id": 9003,
+  "name": "Sortie 9003",
+  "sport": "bike",
+  "sport_category": "cycling",
+  "start_time": "2026-01-10T09:00:00+01:00",
+  "end_time": "2026-01-10T09:01:00+01:00",
+  "location": "Paris",
+  "distance": 5000.0,
+  "moving_time": 60,
+  "elapsed_time": 60,
+  "total_elevation_gain": 120.0,
+  "avg_speed": 83.333,
+  "max_speed": 12.5,
+  "avg_heart_rate": null,
+  "max_heart_rate": null,
+  "avg_power": null,
+  "normalized_power": null,
+  "max_power": null,
+  "avg_cadence": null,
+  "description": null,
+  "visibility": "private",
+  "map_hidden": false,
+  "share_url": null,
+  "gear": null,
+  "effort_score": null,
+  "heart_rate_zones": null,
+  "power_zones": null,
+  "best_efforts": [],
+  "segment_efforts": [],
+  "track": {
+    "type": "LineString",
+    "coordinates": [
+      [
+        2.35,
+        48.85
+      ],
+      [
+        2.35295,
+        48.85177
+      ]
+    ]
+  }
+}
