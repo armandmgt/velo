@@ -257,6 +257,7 @@ class ActivitiesControllerTest < ActionDispatch::IntegrationTest
     assert_match "turbo-stream", @response.body
     assert_match "navbar_name_prompts", @response.body
     assert_match "dashboard_name_prompts", @response.body
+    assert_select "turbo-stream[action=replace][target=?]", ActionView::RecordIdentifier.dom_id(activity)
     refute activity.reload.name_pending
   end
 
