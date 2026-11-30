@@ -20,6 +20,7 @@ SDK, plus the per-platform `mise` tasks under `native/<platform>/` — see
 ```bash
 docker compose up -d db        # Start PostgreSQL + PostGIS (dev/test DB lives here, NOT brew postgres)
 bin/dev                        # Start dev server (web + Tailwind watch via Foreman)
+bin/dev-native                 # Same, without Herb debug mode / Hotwire Spark — use for native work
 bin/rails test                 # Run all tests
 bin/rails test test/path/file  # Run a single test file
 bin/rails test:system          # Run system tests (Capybara/Selenium)
@@ -63,7 +64,17 @@ identifier `fr.armandmgt.velo`.
 
 - **Layout:** `native/ios/` is an Xcode project — generated from `project.yml`
   via `xcodegen`. `native/android/` is a Gradle project.
-- **Run them:** each folder has a `mise.toml` exposing platform tasks.
+- **Dev server for native work: `bin/dev-native`, not `bin/dev`.** It sets
+  `VELO_NATIVE_DEV=1`, which `config/environments/development.rb` reads to turn
+  off two dev-only features that make the native web views fail where
+  production doesn't: Herb/ReActionView `debug_mode` (wraps ERB output in
+  `<span>`s even inside `<head>`, so the parser closes `<head>` early, tracked
+  assets differ between pages, `pageInvalidated` fires on every push and iOS
+  screens stick) and Hotwire Spark (live-swaps changed CSS, hiding the deploy
+  trigger). Use it whenever the iOS/Android shells or Maestro flows hit the dev
+  server; a failure seen only under plain `bin/dev` is not a real failure.
+- **Run them:** each folder has a `mise.toml` exposing platform tasks (start
+  `bin/dev-native` from the repo root first).
   - `cd native/ios && mise run debug` — boots an iOS simulator (auto-picks an
     available iPhone), regenerates `Velo.xcodeproj` via `xcodegen` if missing,
     builds the Debug scheme, installs to the simulator, and launches the app.
@@ -79,7 +90,8 @@ identifier `fr.armandmgt.velo`.
     content** (activity names, section headers, tab labels appear as
     `accessibilityText`/`text`), so use it to discover and confirm locators
     instead of reading pixels.
-  - Flows live in `native/{ios,android}/maestro/*.yaml` (tag `regression`). Run
+  - Flows live in `native/{ios,android}/maestro/*.yaml` (tag `regression`), and
+    run against `bin/dev-native`. Run
     one with `maestro test native/ios/maestro/<flow>.yaml`, or the whole suite
     with `maestro test native/ios/maestro/`. Keep the iOS and Android flows as
     mirrors. **Commit a flow when it guards a feature; discard throwaway
