@@ -1,0 +1,18 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "road.98765",
+      "text": "D 152",
+      "place_type": ["road"],
+      "center": [2.7011, 48.4047],
+      "context": [
+        { "id": "county.4077", "text": "Seine-et-Marne" },
+        { "id": "region.3001", "text": "Île-de-France" },
+        { "id": "subregion.5001", "text": "France métropolitaine" },
+        { "id": "country.1", "text": "France" }
+      ]
+    }
+  ]
+}

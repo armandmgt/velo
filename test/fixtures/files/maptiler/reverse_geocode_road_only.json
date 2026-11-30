@@ -1,0 +1,13 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "road.55555",
+      "text": "Route Forestière",
+      "place_type": ["road"],
+      "center": [0.0, 0.0],
+      "context": []
+    }
+  ]
+}
