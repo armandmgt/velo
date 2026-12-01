@@ -56,7 +56,8 @@ class ActivitiesController < ApplicationController
           flash.now[:alert] = "L'activité n'a pas pu être créée : #{@activity.errors.full_messages.to_sentence}."
           render :new, status: :unprocessable_content
         end
-        format.json { render json: { errors: @activity.errors.full_messages }, status: :unprocessable_content }
+        # Predates the error envelope; kept until MINIMUM_NATIVE_BUILD is past the builds that read it.
+        format.json { render json: { errors: @activity.errors.full_messages }, status: :unprocessable_content } # rubocop:disable Velo/RenderJsonBody
       end
     end
   rescue ActiveRecord::RecordNotUnique
@@ -135,7 +136,8 @@ class ActivitiesController < ApplicationController
   def respond_with_created(activity)
     respond_to do |format|
       format.html { redirect_to activity, notice: "Activité créée avec succès." }
-      format.json { render json: { id: activity.id, url: activity_url(activity) }, status: :created, location: activity }
+      # The offline upload queue's body; predates the Jbuilder rule.
+      format.json { render json: { id: activity.id, url: activity_url(activity) }, status: :created, location: activity } # rubocop:disable Velo/RenderJsonBody
     end
   end
 
