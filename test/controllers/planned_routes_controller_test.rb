@@ -16,6 +16,45 @@ class PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
     assert_match @planned_route.name, @response.body
   end
 
+  test "index filters by all selected tags and keeps the filter in the links" do
+    @planned_route.update!(tags: %w[Boucle gravel])
+    other = users(:one).planned_routes.create!(name: "Autre sortie", sport: "bike", waypoints: @planned_route.waypoints, tags: %w[boucle])
+
+    get planned_routes_url(tags: %w[boucle Gravel])
+    assert_response :success
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@planned_route)}"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(other)}", false
+
+    get planned_routes_url
+    assert_select "##{ActionView::RecordIdentifier.dom_id(other)}"
+  end
+
+  test "index lists the user's tags only, hides the row without tags" do
+    get planned_routes_url
+    assert_select "#tag_filter", false
+
+    planned_routes(:shareable).update!(tags: %w[secret])
+    @planned_route.update!(tags: %w[étape Alpha])
+    get planned_routes_url
+    assert_select "#tag_filter a", count: 2
+    assert_select "#tag_filter a:first-child", text: /Alpha/
+    assert_no_match "secret", @response.body
+  end
+
+  test "index shows an empty state with a clear link when no route matches" do
+    @planned_route.update!(tags: %w[boucle])
+    get planned_routes_url(tags: %w[nope])
+    assert_response :success
+    assert_select "#planned_routes", false
+    assert_select "a[href=?]", planned_routes_path, text: I18n.t("planned_route.index.clear_filter")
+  end
+
+  test "index cards show the route's tags" do
+    @planned_route.update!(tags: %w[boucle])
+    get planned_routes_url
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@planned_route)}", text: /boucle/
+  end
+
   test "new renders the form" do
     get new_planned_route_url
     assert_response :success
@@ -92,6 +131,64 @@ class PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
     assert_equal Mime[:turbo_stream], @response.media_type
     assert_select %(turbo-stream[action=replace][target="#{ActionView::RecordIdentifier.dom_id(@planned_route, :share_section)}"])
     assert_equal "shareable", @planned_route.reload.visibility
+  end
+
+  test "update with only tags sets them without calling BRouter" do
+    BRouterClient.define_singleton_method(:new) { raise "BRouter should not be called" }
+    waypoints = @planned_route.waypoints
+    distance = @planned_route.distance_meters
+
+    patch planned_route_url(@planned_route), params: { planned_route: { tags: [ "Boucle", "boucle", " gravel " ] } }
+
+    assert_redirected_to planned_route_url(@planned_route)
+    @planned_route.reload
+    assert_equal %w[Boucle gravel], @planned_route.tags
+    assert_equal waypoints, @planned_route.waypoints
+    assert_equal distance, @planned_route.distance_meters
+  end
+
+  test "update without tags leaves them, and an empty list clears them" do
+    @planned_route.update!(tags: %w[a b])
+
+    patch planned_route_url(@planned_route), params: { planned_route: { name: "Renamed" } }
+    assert_equal %w[a b], @planned_route.reload.tags
+
+    patch planned_route_url(@planned_route), params: { planned_route: { tags: [ "" ] } }
+    assert_equal [], @planned_route.reload.tags
+
+    @planned_route.update!(tags: %w[a b])
+    patch planned_route_url(@planned_route), params: { planned_route: { tags: [ "" ] } }, as: :turbo_stream
+    assert_equal [], @planned_route.reload.tags
+  end
+
+  test "update with only tags as turbo stream replaces the tag editor section" do
+    patch planned_route_url(@planned_route), params: { planned_route: { tags: %w[boucle] } }, as: :turbo_stream
+
+    assert_response :success
+    assert_equal Mime[:turbo_stream], @response.media_type
+    assert_select %(turbo-stream[action=replace][target="#{ActionView::RecordIdentifier.dom_id(@planned_route, :tags_section)}"])
+    assert_select "turbo-stream", count: 1
+  end
+
+  test "update rejects too many or too long tags" do
+    patch planned_route_url(@planned_route), params: { planned_route: { tags: Array.new(11) { |i| "t#{i}" } } }
+    assert_response :unprocessable_content
+    patch planned_route_url(@planned_route), params: { planned_route: { tags: [ "x" * 31 ] } }, as: :turbo_stream
+    assert_response :unprocessable_content
+    assert_select "turbo-stream[action=replace]"
+    assert_equal [], @planned_route.reload.tags
+  end
+
+  test "show renders the tag editor with suggestions from the user's other tags" do
+    @planned_route.update!(tags: %w[boucle])
+    users(:one).planned_routes.create!(name: "B", sport: "bike", waypoints: @planned_route.waypoints, tags: %w[gravel])
+
+    get planned_route_url(@planned_route)
+
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@planned_route, :tags_section)}" do
+      assert_select "form button[aria-label]", count: 1
+      assert_select "datalist option[value=gravel]"
+    end
   end
 
   test "a full planner save submitted by Turbo still redirects" do

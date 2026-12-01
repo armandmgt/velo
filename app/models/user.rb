@@ -34,6 +34,15 @@ class User < ApplicationRecord
   after_update_commit -> { RefreshSegmentEffortPrivacyJob.perform_later(self) },
                       if: :saved_change_to_map_hide_start_end_distance?
 
+  # Distinct tags across the user's planned routes, shown with the spelling first
+  # used and sorted ignoring case and accents. A tag lives only as long as a
+  # route carries it, so this is derived rather than stored.
+  def tag_names
+    planned_routes.reorder(:created_at, :id).pluck(:tags).flatten
+                  .uniq(&:downcase)
+                  .sort_by { |tag| [ I18n.transliterate(tag.downcase), tag ] }
+  end
+
   def email_verified?
     email_verified_at.present?
   end

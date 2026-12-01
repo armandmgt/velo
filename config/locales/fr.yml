@@ -36,6 +36,7 @@ fr:
         sport: Sport
         waypoints: Étapes
         gpx_source: Fichier GPX
+        tags: Étiquettes
     errors:
       models:
         planned_route:
@@ -44,6 +45,9 @@ fr:
               too_short: doivent être au moins %{count}
               too_long: ne peuvent pas dépasser %{count}
               invalid: sont invalides
+            tags:
+              too_many: ne peuvent pas dépasser %{count} étiquettes
+              tag_too_long: "ne peuvent pas dépasser %{count} caractères chacune"
       messages:
         record_invalid: 'La validation a échoué : %{errors}'
         restrict_dependent_destroy:
@@ -240,6 +244,8 @@ fr:
       title: "Parcours planifiés"
       new: "Nouveau parcours"
       empty: "Vous n'avez pas encore planifié de parcours."
+      no_match: "Aucun parcours ne porte toutes ces étiquettes."
+      clear_filter: "Effacer le filtre"
     new:
       title: "Nouveau parcours"
       back: "Retour aux parcours"
@@ -278,6 +284,12 @@ fr:
       gpx_too_large: "Ce fichier est trop volumineux (5 Mo maximum)."
       gpx_unreadable: "Ce fichier GPX est illisible. Vérifiez l'export et réessayez."
       gpx_no_points: "Ce fichier GPX ne contient aucun tracé exploitable."
+    tags:
+      legend: "Étiquettes"
+      filter_label: "Filtrer par étiquette"
+      add_label: "Ajouter une étiquette"
+      add_placeholder: "Ajouter une étiquette…"
+      remove: "Retirer l’étiquette %{tag}"
     share:
       button: "Partager — copier le lien"
       copied: "Lien copié !"

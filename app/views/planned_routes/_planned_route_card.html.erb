@@ -11,6 +11,9 @@
       <%= icon planned_route.sport_icon_name, class: "size-4 shrink-0 text-primary" %>
       <span class="truncate"><%= planned_route.name %></span>
     </div>
+    <% if planned_route.tags.any? %>
+      <div class="text-xs opacity-55 truncate mt-0.5"><%= planned_route.tags.join(" · ") %></div>
+    <% end %>
     <div class="flex gap-3.5 mt-1.5 text-xs opacity-70">
       <% if planned_route.distance_meters %>
         <span><b class="text-primary"><%= (planned_route.distance_meters / 1000.0).round(1) %></b> km</span>

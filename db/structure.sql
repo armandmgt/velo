@@ -476,7 +476,8 @@ CREATE TABLE public.planned_routes (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     elevation_samples jsonb,
-    visibility character varying DEFAULT 'private'::character varying NOT NULL
+    visibility character varying DEFAULT 'private'::character varying NOT NULL,
+    tags text[] DEFAULT '{}'::text[] NOT NULL
 );
 
 
@@ -1295,6 +1296,7 @@ ALTER TABLE ONLY public.gears
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261101120000'),
 ('20261024150000'),
 ('20261024140000'),
 ('20261024130000'),

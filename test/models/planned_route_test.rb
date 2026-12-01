@@ -112,4 +112,46 @@ class PlannedRouteTest < ActiveSupport::TestCase
     assert_not_nil doc.at_xpath("//trkseg")
     assert_empty doc.xpath("//trkpt")
   end
+
+  test "tags default to none" do
+    assert_equal [], PlannedRoute.new.tags
+  end
+
+  test "tags are trimmed and compared ignoring case, keeping the first spelling" do
+    route = planned_routes(:one)
+    route.tags = [ "Boucle", "boucle", " gravel ", "", "  " ]
+
+    assert_equal %w[Boucle gravel], route.tags
+  end
+
+  test "accepts 10 tags of 30 characters but not more" do
+    route = planned_routes(:one)
+
+    route.tags = Array.new(10) { |i| "#{i}" * 30 }
+    assert route.valid?
+
+    route.tags = Array.new(11) { |i| "tag#{i}" }
+    assert_not route.valid?
+    assert route.errors[:tags].any?
+
+    route.tags = [ "a" * 31 ]
+    assert_not route.valid?
+    assert route.errors[:tags].any?
+  end
+
+  test "tagged_with_all keeps routes carrying every tag, ignoring case" do
+    user = users(:one)
+    both = user.planned_routes.create!(name: "A", sport: "bike", waypoints: planned_routes(:one).waypoints, tags: %w[Boucle gravel])
+    user.planned_routes.create!(name: "B", sport: "bike", waypoints: planned_routes(:one).waypoints, tags: %w[boucle])
+
+    assert_equal [ both ], user.planned_routes.tagged_with_all([ "BOUCLE", " Gravel" ]).to_a
+    assert_equal user.planned_routes.count, user.planned_routes.tagged_with_all([]).count
+  end
+
+  test "to_gpx carries no tags" do
+    pr = PlannedRoute.new(name: "Boucle", sport: "bike", tags: %w[tresprive],
+                          path: "SRID=4326;LINESTRING(2.35 48.85, 2.36 48.86)")
+
+    assert_not_includes pr.to_gpx, "tresprive"
+  end
 end

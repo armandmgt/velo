@@ -6,6 +6,15 @@ class Shared::PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
     @private   = planned_routes(:one)
   end
 
+  test "never exposes tags on the shared page" do
+    @shareable.update!(tags: %w[tresprive])
+
+    get shared_planned_route_url(@shareable.signed_id(purpose: :share))
+
+    assert_response :success
+    assert_no_match "tresprive", @response.body
+  end
+
   test "renders shareable planned route without authentication" do
     token = @shareable.signed_id(purpose: :share)
     get shared_planned_route_url(token)

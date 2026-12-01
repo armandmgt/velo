@@ -21,14 +21,37 @@ class PlannedRoute < ApplicationRecord
   # unbounded list is both a URL-length problem and a way to abuse a third party.
   MAX_WAYPOINTS = 100
 
+  MAX_TAGS = 10
+  MAX_TAG_LENGTH = 30
+
   enum :sport, ROUTABLE_SPORTS.index_by(&:itself)
   enum :visibility, %i[private shareable public].index_by(&:itself), prefix: true
 
   validates :name, presence: true
   validates :sport, presence: true, inclusion: { in: sports.keys }
   validate  :waypoints_shape
+  validate  :tags_limits
 
   scope :recent, -> { order(created_at: :desc) }
+
+  # Routes carrying every one of the given tags (AND), ignoring case. An empty
+  # list leaves the relation untouched.
+  scope :tagged_with_all, ->(tags) {
+    wanted = PlannedRoute.normalize_tags(tags).map(&:downcase)
+    next all if wanted.empty?
+
+    where("ARRAY(SELECT lower(tag) FROM unnest(planned_routes.tags) AS tag) @> ARRAY[?]::text[]", wanted)
+  }
+
+  # Trims, drops blanks and collapses case-insensitive duplicates, keeping the
+  # first spelling.
+  def self.normalize_tags(tags)
+    Array(tags).filter_map { |tag| tag.to_s.strip.presence }.uniq(&:downcase)
+  end
+
+  def tags=(value)
+    super(self.class.normalize_tags(value))
+  end
 
   def self.brouter_profile_for(sport)
     BROUTER_PROFILE.fetch(sport.to_sym)
@@ -101,6 +124,11 @@ class PlannedRoute < ApplicationRecord
   end
 
   private
+
+  def tags_limits
+    errors.add(:tags, :too_many, count: MAX_TAGS) if tags.length > MAX_TAGS
+    errors.add(:tags, :tag_too_long, count: MAX_TAG_LENGTH) if tags.any? { |tag| tag.length > MAX_TAG_LENGTH }
+  end
 
   def waypoints_shape
     return errors.add(:waypoints, :invalid) unless waypoints.is_a?(Array)
