@@ -37,6 +37,7 @@ class ActivityDetailActivity : ComponentActivity() {
                     state = state,
                     mapSlot = { map, modifier -> MapLibreActivityMap(map, modifier) },
                     onGearClick = ::openGear,
+                    router = { path -> openPath(path) },
                     onRetry = { load(id) },
                     modifier = Modifier.safeDrawingPadding(),
                 )
@@ -59,10 +60,12 @@ class ActivityDetailActivity : ComponentActivity() {
     }
 
     /** The gear page stays a Hotwire page: hand its URL to the tabs' navigator. */
-    private fun openGear(gear: GearLine) {
+    private fun openGear(gear: GearLine) = openPath(gear.path())
+
+    private fun openPath(path: String) {
         startActivity(
             Intent(this, MainActivity::class.java)
-                .putExtra(MainActivity.EXTRA_ROUTE_URL, BuildConfig.BASE_URL + gear.path()),
+                .putExtra(MainActivity.EXTRA_ROUTE_URL, BuildConfig.BASE_URL + path),
         )
     }
 

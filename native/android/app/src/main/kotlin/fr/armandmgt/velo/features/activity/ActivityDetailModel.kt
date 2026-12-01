@@ -12,7 +12,16 @@ data class ElevationProfile(
     /** Metres from the start. */
     val distances: List<Double>,
     val altitudes: List<Double>,
+    /** Index of each sample in the streams, so a scrub maps back to the shared selection. */
+    val indices: List<Int> = distances.indices.toList(),
 ) {
+    /** The stream index of the sample closest to [fraction] (0..1) of the distance. */
+    fun indexAt(fraction: Float): Int {
+        val target = fraction.coerceIn(0f, 1f) * totalDistance
+        val nearest = distances.indices.minBy { kotlin.math.abs(distances[it] - target) }
+        return indices[nearest]
+    }
+
     val minAltitude get() = altitudes.min()
     val maxAltitude get() = altitudes.max()
     val totalDistance get() = distances.max()
@@ -34,6 +43,12 @@ data class ActivityDetailModel(
     val metrics: List<MetricModel>,
     val elevation: ElevationProfile?,
     val map: ActivityMapModel?,
+    /** The metric chart's series; null when no series has data. */
+    val charts: MetricCharts? = null,
+    /** Chart index / effort range -> marker / highlight on [map]. */
+    val selection: ActivitySelection = ActivitySelection.EMPTY,
+    val effort: EffortScoreModel? = null,
+    val zones: ZonesModel = ZonesModel(),
 ) {
     companion object {
         fun from(document: ActivityDocument, streams: ActivityStreams): ActivityDetailModel {
@@ -51,6 +66,10 @@ data class ActivityDetailModel(
                 metrics = metrics(document, running),
                 elevation = elevation(streams),
                 map = ActivityMapModel.from(document, streams),
+                charts = MetricCharts.from(streams),
+                selection = ActivitySelection.from(streams),
+                effort = EffortScoreModel.from(document.effortScore),
+                zones = ZonesModel.from(document),
             )
         }
 
@@ -75,14 +94,16 @@ data class ActivityDetailModel(
         private fun elevation(streams: ActivityStreams): ElevationProfile? {
             val distances = ArrayList<Double>()
             val altitudes = ArrayList<Double>()
+            val indices = ArrayList<Int>()
             streams.altitude.forEachIndexed { i, altitude ->
                 val distance = streams.distance.getOrNull(i)
                 if (altitude != null && distance != null) {
                     distances += distance
                     altitudes += altitude
+                    indices += i
                 }
             }
-            return if (altitudes.size >= 2) ElevationProfile(distances, altitudes) else null
+            return if (altitudes.size >= 2) ElevationProfile(distances, altitudes, indices) else null
         }
     }
 }
