@@ -10,7 +10,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,9 +22,9 @@ import androidx.compose.ui.unit.dp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModel
+import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
-import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
@@ -81,9 +80,9 @@ fun MetricChartSection(
 @Composable
 private fun MetricChart(series: MetricSeries, charts: MetricCharts, onScrub: (Int?) -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
-    val producer = remember(series) { CartesianChartModelProducer() }
-    LaunchedEffect(series) {
-        producer.runTransaction { lineModel { series(series.indices, series.values) } }
+    // A plain model, not a producer: the data is ready on the first frame (and in snapshots).
+    val model = remember(series) {
+        CartesianChartModel(LineCartesianLayerModel.build { series(series.indices, series.values) })
     }
 
     val markerLabel = rememberTextComponent(
@@ -137,9 +136,7 @@ private fun MetricChart(series: MetricSeries, charts: MetricCharts, onScrub: (In
     )
     CartesianChartHost(
         chart = chart,
-        modelProducer = producer,
-        animationSpec = null,
-        initialAnimationSpec = null,
+        model = model,
         modifier = Modifier.fillMaxWidth().height(180.dp).testTag(METRIC_CHART_TEST_TAG),
     )
 }
