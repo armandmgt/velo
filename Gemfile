@@ -9,6 +9,7 @@ gem "image_processing", "~> 2.2"
 gem "importmap-rails"
 gem "jbuilder"
 gem "kamal", require: false
+gem "pagy", "~> 43.8"
 gem "pg", "~> 1.7"
 gem "propshaft"
 gem "puma", ">= 5.0"

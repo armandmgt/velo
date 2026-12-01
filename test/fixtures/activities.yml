@@ -81,3 +81,47 @@ shareable:
   location: Paris
   active_time: PT3600S
   distance: 20000
+
+# Fixed dates (unlike the relative ones above) so the JSON golden files are stable.
+lister_ride:
+  user: lister
+  name: Sortie du matin
+  sport: bike
+  start_time: 2026-01-10 08:00:00
+  end_time: 2026-01-10 10:00:00
+  location: Paris
+  active_time: PT6600S
+  distance: 42500.5
+  total_elevation_gain: 320
+  max_speed: 14.2
+
+lister_run:
+  user: lister
+  name: Footing
+  sport: run
+  start_time: 2026-01-08 17:30:00
+  end_time: 2026-01-08 18:15:00
+  location: Lyon
+  active_time: PT2700S
+  distance: 9800
+  max_speed: 4.1
+
+lister_hike:
+  user: lister
+  name: Randonnée
+  sport: hike
+  start_time: 2026-01-03 09:00:00
+  end_time: 2026-01-03 13:00:00
+  location: Annecy
+  active_time: PT12000S
+  total_elevation_gain: 850
+
+lister_same_start:
+  user: lister
+  name: Doublon
+  sport: walk
+  start_time: 2026-01-03 09:00:00
+  end_time: 2026-01-03 09:30:00
+  location: Annecy
+  active_time: PT1800S
+  distance: 2000

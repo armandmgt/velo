@@ -1,0 +1,25 @@
+{
+  "activities": [
+    {
+      "id": 584175246,
+      "name": "Sortie du matin",
+      "sport": "bike",
+      "start_time": "2026-01-10T09:00:00+01:00",
+      "location": "Paris",
+      "distance": 42500.5,
+      "moving_time": 6600,
+      "total_elevation_gain": 320.0
+    },
+    {
+      "id": 85694044,
+      "name": "Footing",
+      "sport": "run",
+      "start_time": "2026-01-08T18:30:00+01:00",
+      "location": "Lyon",
+      "distance": 9800.0,
+      "moving_time": 2700,
+      "total_elevation_gain": null
+    }
+  ],
+  "next_page": "WyIyMDI2LTAxLTA4VDE3OjMwOjAwLjAwMFoiLDg1Njk0MDQ0XQ"
+}

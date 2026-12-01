@@ -11,13 +11,15 @@ class ActivitiesController < ApplicationController
   # transfer + RGeo allocation. Simplifying in SQL cuts the index payload ~40×.
   THUMBNAIL_SIMPLIFY_TOLERANCE = 0.0003
 
+  # Keyset page size of the native list (`GET /activities.json`).
+  class_attribute :json_page_size, default: 30
+
   def index
-    # Select every column except the heavy `path`, then re-add a simplified
-    # `path` under the same name so `route_thumbnail` casts it to RGeo as usual.
-    columns = Activity.column_names - [ "path" ]
-    @activities = Current.user.activities
-      .select(*columns, Arel.sql("ST_Simplify(path, #{THUMBNAIL_SIMPLIFY_TOLERANCE}) AS path"))
-      .order(start_time: :desc)
+    respond_to do |format|
+      format.html { @activities = thumbnail_activities }
+      # Same query as the web list, paged by keyset for the native one.
+      format.json { @pagy, @activities = pagy(:keyset, thumbnail_activities, limit: json_page_size) }
+    end
   end
 
   def show
@@ -97,6 +99,15 @@ class ActivitiesController < ApplicationController
 
   def inline_update?
     params[:from] == "name_prompt" || visibility_only_update?
+  end
+
+  # Select every column except the heavy `path`, then re-add a simplified
+  # `path` under the same name so `route_thumbnail` casts it to RGeo as usual.
+  def thumbnail_activities
+    columns = Activity.column_names - [ "path" ]
+    Current.user.activities
+      .select(*columns, Arel.sql("ST_Simplify(path, #{THUMBNAIL_SIMPLIFY_TOLERANCE}) AS path"))
+      .order(start_time: :desc, id: :desc)
   end
 
   def visibility_only_update?
