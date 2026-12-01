@@ -83,6 +83,18 @@ identifier `fr.armandmgt.velo`.
   - `cd native/android && mise run debug` — boots an emulator (first available
     AVD) if none is attached, then `./gradlew :app:installDebug` and starts
     `fr.armandmgt.velo/.main.MainActivity`. The `emulator` task boots alone.
+- **Native tests — the agent's check: `mise run test`.** Run it in
+  `native/ios` or `native/android` after changing that platform; it runs every
+  unit test and exits non-zero on any failure (CI runs the same command). iOS
+  pins Xcode (`.xcode-version`) and the simulator (`mise.toml`); image snapshots
+  are strict only on that pin and skipped with a warning elsewhere. Android
+  verifies Roborazzi snapshots. `mise run test:record` re-records snapshots.
+  CI jobs, required checks and the `fastlane beta` gate: `docs/native-ci.md`.
+- **Release ordering:** `fastlane beta` smoke-tests a Release build against
+  production, so `kamal deploy` the JSON a build uses first, cut the native
+  build second. `beta` needs `SMOKE_EMAIL` / `SMOKE_PASSWORD` in the
+  environment. `prod-smoke` Maestro flows are not tagged `regression`; run the
+  regression suite with `--include-tags regression`.
 - **Verifying native changes — use Maestro, not `simctl` screenshots.** To debug
   or verify a native change, drive the running app with Maestro and read state
   from the accessibility tree; don't eyeball `xcrun simctl io … screenshot` PNGs.

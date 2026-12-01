@@ -104,6 +104,153 @@ jobs:
           DATABASE_URL: postgis://velo:password@localhost:5432/velo_test
         run: bin/rails db:test:prepare test
 
+  # --- Native apps (#50) -----------------------------------------------------
+  # `changes` decides whether the native jobs are needed. A native job that is
+  # skipped can't be a required check (a skipped required check blocks merging),
+  # so each platform has an always-running gate job that is green when its native
+  # job was skipped or passed, and red when it failed. Branch protection requires
+  # the gates, never the native jobs themselves (see docs/native-ci.md).
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+      ios: ${{ steps.filter.outputs.ios }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # The golden files and the jbuilder views are the Rails/native JSON
+      # contract: changing either runs both platforms' decoders.
+      - name: Detect native-relevant changes
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            android:
+              - 'native/android/**'
+              - 'test/fixtures/api/**'
+              - 'app/views/**/*.json.jbuilder'
+              - '.github/workflows/ci.yml'
+            ios:
+              - 'native/ios/**'
+              - 'test/fixtures/api/**'
+              - 'app/views/**/*.json.jbuilder'
+              - '.github/workflows/ci.yml'
+
+  native-android:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # The repo-root mise.toml pins Rails tools (ruby, postgres) that this job
+      # neither needs nor installs.
+      MISE_DISABLE_TOOLS: ruby,postgres
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up mise
+        uses: jdx/mise-action@v2
+        with:
+          install: false
+          cache: false
+
+      - name: Run Android tests
+        run: mise run test
+        working-directory: native/android
+
+      - name: Keep Roborazzi diffs from failed runs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roborazzi-diffs
+          path: native/android/app/build/outputs/roborazzi
+          if-no-files-found: ignore
+
+  native-ios:
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      MISE_DISABLE_TOOLS: ruby,postgres
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Read pinned Xcode version
+        id: xcode
+        run: echo "version=$(tr -d '[:space:]' < native/ios/.xcode-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ steps.xcode.outputs.version }}
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Set up mise
+        uses: jdx/mise-action@v2
+        with:
+          install: false
+          cache: false
+
+      - name: Run iOS tests
+        run: mise run test
+        working-directory: native/ios
+
+  # Always-running gates: the only native checks branch protection refers to.
+  native-android-gate:
+    needs: [changes, native-android]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Gate on the Android job
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          NATIVE: ${{ needs.native-android.result }}
+        run: |
+          echo "changes=$CHANGES native-android=$NATIVE"
+          [ "$CHANGES" = "success" ] || { echo "path detection did not succeed"; exit 1; }
+          case "$NATIVE" in
+            success|skipped) ;;  # skipped: no Android-relevant path changed
+            *) echo "native-android: $NATIVE"; exit 1 ;;
+          esac
+
+  native-ios-gate:
+    needs: [changes, native-ios]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Gate on the iOS job
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          NATIVE: ${{ needs.native-ios.result }}
+        run: |
+          echo "changes=$CHANGES native-ios=$NATIVE"
+          [ "$CHANGES" = "success" ] || { echo "path detection did not succeed"; exit 1; }
+          case "$NATIVE" in
+            success|skipped) ;;  # skipped: no iOS-relevant path changed
+            *) echo "native-ios: $NATIVE"; exit 1 ;;
+          esac
+
 #  system-test:
 #    runs-on: ubuntu-latest
 #

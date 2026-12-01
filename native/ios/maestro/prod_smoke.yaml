@@ -1,0 +1,74 @@
+appId: fr.armandmgt.velo
+name: Prod smoke (sign in, Activités loads, upload a recording, delete it)
+tags:
+  - prod-smoke
+---
+# Run by `fastlane beta` against a Release build pointed at production, with the
+# dedicated smoke account: `maestro test --include-tags prod-smoke
+# -e SMOKE_EMAIL=… -e SMOKE_PASSWORD=…` (see native/ios/fastlane/Fastfile).
+# Not tagged `regression`: it needs those two variables and a production backend,
+# so `--include-tags regression` runs never pick it up.
+#
+# The flow cleans up after itself: the recording it uploads is deleted again, so
+# the smoke account holds no activity once the flow has passed. If an earlier run
+# went red between upload and delete, the sweep below removes the leftover first.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    stopApp: true
+    permissions:
+      location: inuse
+
+# Sign in. Unlike dev, production does not pre-fill the form.
+- extendedWaitUntil:
+    visible: "Se connecter"
+    timeout: 60000
+- tapOn: "email@exemple.com"
+- inputText: ${SMOKE_EMAIL}
+- tapOn: "••••••••"
+- inputText: ${SMOKE_PASSWORD}
+- hideKeyboard
+- tapOn: "Se connecter"
+- waitForAnimationToEnd:
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "ACTIVITÉS RÉCENTES|Activités récentes"
+    timeout: 60000
+
+# The Activités tab loads.
+- tapOn: "Activités"
+- waitForAnimationToEnd:
+    timeout: 10000
+- assertNotVisible: "ACTIVITÉS RÉCENTES|Activités récentes"
+- assertVisible: "Tableau de bord"
+
+# Sweep: a previous red run may have stranded a recording. Delete it first so
+# the assertions below prove *this* run's upload.
+- runFlow:
+    when:
+      visible: "Sortie enregistrée sur le téléphone"
+    commands:
+      - tapOn: "Sortie enregistrée sur le téléphone"
+      - runFlow: subflows/delete_open_activity.yaml
+
+# Record a few seconds and upload.
+- tapOn: "Enregistrer"
+- assertVisible: "Démarrer"
+- tapOn: "Démarrer"
+- setLocation:
+    latitude: 48.8566
+    longitude: 2.3522
+- assertVisible: "GPS (bon|correct|moyen|faible)"
+- tapOn: "Arrêter"
+- extendedWaitUntil:
+    visible: "Nom"
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn: "Enregistrer"
+- extendedWaitUntil:
+    visible: "Sortie enregistrée sur le téléphone"
+    timeout: 60000
+
+# Clean-up: delete the activity this run just uploaded.
+- runFlow: subflows/delete_open_activity.yaml
+- assertNotVisible: "Sortie enregistrée sur le téléphone"

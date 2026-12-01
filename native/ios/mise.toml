@@ -1,3 +1,19 @@
+# The pinned test environment. The Xcode pin is in .xcode-version; the simulator
+# (device + iOS runtime) pin is here. Image snapshots are recorded and verified
+# only on this pair; change both together and re-record (`mise run test:record`).
+[env]
+VELO_SIM_DEVICE = "iPhone 17"
+VELO_SIM_OS = "26.0"
+
+[tasks.test]
+description = "Run every unit test on the pinned simulator; non-zero exit on any failure"
+run = "scripts/test.sh"
+
+[tasks."test:record"]
+description = "Re-record swift-snapshot-testing snapshots on the pinned simulator (review and commit the changes)"
+env = { SNAPSHOT_RECORD = "all" }
+run = "scripts/test.sh"
+
 [tasks.simulator]
 description = "Boot an iOS simulator if none is running"
 run = """
