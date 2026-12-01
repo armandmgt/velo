@@ -346,7 +346,7 @@ private fun RecentActivities(dashboard: Dashboard, actions: DashboardActions) {
         if (dashboard.recent.isEmpty()) {
             Text("Aucune activité pour le moment.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            dashboard.recent.forEach { activity -> ActivityRow(activity, onClick = { actions.route(activity.path()) }) }
+            dashboard.recent.forEach { activity -> ActivityRow(activity, onClick = { actions.route("/activities/${activity.id}") }) }
         }
     }
 }

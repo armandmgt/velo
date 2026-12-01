@@ -30,7 +30,7 @@ class DashboardDecoderTest {
         assertNotNull(dashboard.records.cycling)
         assertEquals(9000011L, dashboard.records.running!!.longestDistance!!.activityId)
         assertEquals(4, dashboard.recent.size)
-        assertEquals("/activities/9000010", dashboard.recent.first().path())
+        assertEquals(9000010L, dashboard.recent.first().id)
         assertNull(dashboard.recent[1].totalElevationGain)
     }
 
