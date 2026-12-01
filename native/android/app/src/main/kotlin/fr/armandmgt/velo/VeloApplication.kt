@@ -21,16 +21,32 @@ import fr.armandmgt.velo.bridge.NavbarButtonsComponent
 import fr.armandmgt.velo.bridge.NotificationCountComponent
 import fr.armandmgt.velo.bridge.RecordingReviewComponent
 import fr.armandmgt.velo.features.activity.DebugActivityDetailRouteDecisionHandler
+import fr.armandmgt.velo.features.activities.ActivitiesListFragment
+import fr.armandmgt.velo.features.dashboard.DashboardFragment
+import fr.armandmgt.velo.features.dashboard.DebugSwitches
+import fr.armandmgt.velo.features.dashboard.HttpDashboardApi
+import fr.armandmgt.velo.features.dashboard.NotificationBadge
 import fr.armandmgt.velo.features.web.WebFragment
 import fr.armandmgt.velo.main.FileDownloadRouteDecisionHandler
 import fr.armandmgt.velo.main.SignOutRouteDecisionHandler
 import fr.armandmgt.velo.main.TabRouteDecisionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import java.io.File
 
 class VeloApplication : Application() {
     /** The bearer token and the one HTTP client every native screen uses. */
     lateinit var authSession: AuthSession
         private set
+
+    /** Reads and writes of the native Tableau de bord, through the shared client. */
+    val dashboardApi by lazy { HttpDashboardApi(authSession.client, BuildConfig.BASE_URL) }
+
+    /** The count on the Tableau de bord tab; see [NotificationBadge]. */
+    val notificationBadge by lazy {
+        NotificationBadge(dashboardApi, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -48,15 +64,24 @@ class VeloApplication : Application() {
         // bundled in assets for the first launch / offline starts.
         Hotwire.loadPathConfiguration(
             context = this,
-            location = PathConfiguration.Location(
-                assetFilePath = "json/path-configuration.json",
-                remoteFileUrl = "${BuildConfig.BASE_URL}/configurations/android_v1"
-            )
+            location = if (DebugSwitches.nativeDashboard(this)) {
+                // Debug only: bundled rules that map `/` to the native dashboard, no remote fetch.
+                PathConfiguration.Location(assetFilePath = DebugSwitches.NATIVE_DASHBOARD_CONFIG)
+            } else if (BuildConfig.NATIVE_ACTIVITIES_LIST) {
+                // Debug-only: the bundled copy that maps /activities to the
+                // native list. The served configuration is left untouched.
+                PathConfiguration.Location(assetFilePath = "json/path-configuration-native-activities.json")
+            } else {
+                PathConfiguration.Location(
+                    assetFilePath = "json/path-configuration.json",
+                    remoteFileUrl = "${BuildConfig.BASE_URL}/configurations/android_v1"
+                )
+            }
         )
 
         // Every URL routes to the web fragment unless a rule says otherwise.
         Hotwire.defaultFragmentDestination = WebFragment::class
-        Hotwire.registerFragmentDestinations(WebFragment::class)
+        Hotwire.registerFragmentDestinations(WebFragment::class, ActivitiesListFragment::class, DashboardFragment::class)
 
         // Native counterparts to the web's bridge Stimulus controllers.
         Hotwire.registerBridgeComponents(

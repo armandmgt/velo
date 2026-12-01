@@ -3,6 +3,8 @@ package fr.armandmgt.velo.main
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -66,7 +68,12 @@ fun TabBar(
             NavigationBarItem(
                 selected = selected,
                 onClick = { if (selected) onTabReselected(index) else onTabSelected(index) },
-                icon = { Icon(painterResource(tab.iconResId), contentDescription = null) },
+                icon = {
+                    val badge = if (tab.configuration.name == TabBarState.DASHBOARD_TAB) state.dashboardBadge else 0
+                    BadgedBox(badge = {
+                        if (badge > 0) Badge { Text(if (badge > 99) "99+" else badge.toString()) }
+                    }) { Icon(painterResource(tab.iconResId), contentDescription = null) }
+                },
                 label = { Text(tab.title) },
                 // The app's accent on a soft accent pill, muted otherwise; never
                 // Material's default green selection pill.

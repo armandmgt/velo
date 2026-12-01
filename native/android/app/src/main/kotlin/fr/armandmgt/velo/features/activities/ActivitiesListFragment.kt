@@ -1,0 +1,92 @@
+package fr.armandmgt.velo.features.activities
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.appcompat.widget.Toolbar
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewModelScope
+import dev.hotwire.navigation.destinations.HotwireDestinationDeepLink
+import dev.hotwire.navigation.fragments.HotwireFragment
+import fr.armandmgt.velo.BuildConfig
+import fr.armandmgt.velo.VeloApplication
+import fr.armandmgt.velo.main.TabBarState
+import fr.armandmgt.velo.ui.theme.VeloTheme
+import kotlinx.coroutines.launch
+
+/** Keeps the loaded rows across rotation; the router is re-pointed at each fragment instance. */
+class ActivitiesListViewModel(api: ActivitiesApi) : ViewModel() {
+    var router: UrlRouter? = null
+
+    val model = ActivitiesListModel(
+        api = api,
+        router = { url -> router?.route(url) },
+        scope = viewModelScope,
+        baseUrl = BuildConfig.BASE_URL,
+    )
+}
+
+/**
+ * The native Activités tab root (`hotwire://fragment/activities_list`). Reached
+ * only where the path configuration maps `/activities` to it: Debug builds with
+ * `-Pvelo.nativeActivities=true` until the route goes live (#65).
+ */
+@HotwireDestinationDeepLink(uri = "hotwire://fragment/activities_list")
+class ActivitiesListFragment : HotwireFragment() {
+    private val viewModel: ActivitiesListViewModel by viewModels {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                val auth = (requireActivity().application as VeloApplication).authSession
+                return ActivitiesListViewModel(OkHttpActivitiesApi(auth.client, BuildConfig.BASE_URL)) as T
+            }
+        }
+    }
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent { VeloTheme { ActivitiesListScreen(viewModel.model) } }
+        }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        viewModel.router = UrlRouter { url -> navigator.route(url) }
+
+        // A tab switch toggles the navigator host's visibility without touching
+        // the fragment lifecycle, so the tab host tells us about it.
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                TabEvents.events.collect { event ->
+                    if (event.tab != TabBarState.ACTIVITIES_TAB || !view.isShown) return@collect
+                    when (event) {
+                        is TabEvent.Selected -> viewModel.model.onAppeared()
+                        is TabEvent.Reselected -> viewModel.model.onTabReselected()
+                    }
+                }
+            }
+        }
+    }
+
+    // Covers the first show, back from a pushed screen, a modal being dismissed
+    // and the app returning to the foreground; a hidden tab doesn't count.
+    override fun onStart() {
+        super.onStart()
+        view?.post { if (view?.isShown == true) viewModel.model.onAppeared() }
+    }
+
+    override fun onDestroyView() {
+        viewModel.router = null
+        super.onDestroyView()
+    }
+
+    override fun toolbarForNavigation(): Toolbar? = null
+}

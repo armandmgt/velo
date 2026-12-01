@@ -26,6 +26,8 @@ import dev.hotwire.navigation.util.applyDefaultImeWindowInsets
 import fr.armandmgt.velo.BuildConfig
 import fr.armandmgt.velo.R
 import fr.armandmgt.velo.VeloApplication
+import fr.armandmgt.velo.features.activities.TabEvents
+import fr.armandmgt.velo.features.dashboard.TabReselections
 import fr.armandmgt.velo.features.record.RecordingActivity
 import fr.armandmgt.velo.features.record.RecordingHandoff
 import fr.armandmgt.velo.features.record.data.RecordingDatabase
@@ -86,6 +88,14 @@ class MainActivity : HotwireActivity() {
         }
 
         selectTab(DASHBOARD_TAB_INDEX)
+
+        val badge = (application as VeloApplication).notificationBadge
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                badge.onAppForeground()
+                badge.count.collect { count -> updateState { copy(dashboardBadge = count) } }
+            }
+        }
 
         val dao = RecordingDatabase.get(this).recordingDao()
         lifecycleScope.launch {
@@ -150,12 +160,15 @@ class MainActivity : HotwireActivity() {
         updateState {
             copy(selectedTab = tab.configuration.name, modalShowing = isModal(destination?.arguments))
         }
+        TabEvents.selected(tab.configuration.name)
     }
 
     /** Tapping the selected tab again pops its stack back to the root. */
     private fun popTabToRoot(index: Int) {
         val tab = mainTabs[index]
         delegate.findNavigatorHost(tab.configuration.navigatorHostId)?.navigator?.clearAll()
+        TabEvents.reselected(tab.configuration.name)
+        TabReselections.publish(tab.configuration.name)
     }
 
     /**

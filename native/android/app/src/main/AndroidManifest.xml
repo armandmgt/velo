@@ -77,6 +77,11 @@
             android:exported="false"
             android:theme="@style/Theme.Velo" />
 
+        <activity
+            android:name=".features.planner.PlannerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Velo" />
+
         <service
             android:name=".features.record.RecordingService"
             android:exported="false"

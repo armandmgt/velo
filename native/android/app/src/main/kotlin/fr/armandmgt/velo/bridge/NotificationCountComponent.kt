@@ -11,6 +11,7 @@ import dev.hotwire.core.bridge.BridgeDelegate
 import dev.hotwire.core.bridge.Message
 import dev.hotwire.navigation.destinations.HotwireDestination
 import fr.armandmgt.velo.R
+import fr.armandmgt.velo.VeloApplication
 import fr.armandmgt.velo.main.MainActivity
 import kotlinx.serialization.Serializable
 
@@ -37,6 +38,9 @@ class NotificationCountComponent(
 
     private fun handleConnect(message: Message) {
         val data = message.data<MessageData>() ?: return
+        // Hotwire pages keep setting the Tableau de bord tab's badge over the bridge.
+        (delegate.destination.fragment.activity?.application as? VeloApplication)
+            ?.notificationBadge?.set(data.count)
         val toolbar = toolbar ?: return
 
         removeItem()

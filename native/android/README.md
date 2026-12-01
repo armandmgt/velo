@@ -57,6 +57,7 @@ the native shell (the web navbar is hidden for native clients by `native.css`).
 | `…/main/MainActivity.kt` | `HotwireActivity` with one navigator host per tab |
 | `…/main/AppTabBar.kt`, `TabBarState.kt` | App-owned Compose tab bar and the plain state behind it, the FAB and its badge |
 | `…/features/web/WebFragment.kt` | Default web destination (`hotwire://fragment/web`) |
+| `…/features/planner/` | Native route planner: `PlannerModel` (waypoints, history, hit test), `PlannerApi`, `PlannerScreen` (handles), `PlannerMap` (MapLibre + projection); `PlannerActivity` is not yet wired into navigation |
 | `res/layout/activity_main.xml` | Tab `NavigatorHost`s, the tab bar `ComposeView` and the FAB |
 | `res/xml/network_security_config.xml` | Dev cleartext whitelist |
 | `app/src/main/assets/json/path-configuration.json` | Bundled fallback path config |
@@ -72,6 +73,40 @@ re-exchanges once on a 401, and signs out locally on a second one. Activities
 observe `AuthSession.state` and swap their root (`LoginActivity`, `MainActivity`,
 `UpdateRequiredActivity` on a 426). Sign-out goes through `signOutLocally()`.
 JVM tests (`MockWebServer`) are in `src/test/.../auth/`.
+
+## Native Activités list
+
+`features/activities/` is the native Activités tab root (Compose): `ActivitiesApi`
+decodes `GET /activities.json` (keyset `page` cursor) through the `AuthSession`
+client, `ActivitiesListModel` owns paging and every refetch trigger (screen
+appears, pull-to-refresh, re-tapping the tab), `ActivityRow` is the reusable
+row, and a row tap hands `/activities/:id` to the tab's Hotwire navigator
+(ADR 0007). `MainActivity` tells it about tab switches through `TabEvents`.
+
+The route is unwired in the served path configuration. To try it in a Debug
+build, install with `./gradlew :app:installDebug -Pvelo.nativeActivities=true`:
+that loads `src/debug/assets/json/path-configuration-native-activities.json`
+(a bundled copy of the config plus the `/activities` rule) instead of the served one.
+
+## Native Tableau de bord
+
+`features/dashboard/` is the native tab root (`GET /.json`, `/notifications.json`,
+`PATCH /activities/:id.json` for the inline naming). `DashboardModel` holds the
+refetch rules (screen becomes visible, pull-to-refresh, re-tapping the tab) and
+the naming flow; `NotificationBadge` feeds the count on the Tableau de bord tab
+(refetched on app foreground and after every dashboard fetch; Hotwire pages set
+it over the `notification-count` bridge). Rows hand a path (`/activities/12`,
+`/gears/3`, `/records`) to the Hotwire navigator.
+
+The served path configuration does not map `/` to it yet. To try it in a Debug
+build, switch it on with a marker file and restart the app (it then loads the
+bundled `src/debug/assets/json/path-configuration-native-dashboard.json`
+instead of the server's config):
+
+```bash
+adb shell run-as fr.armandmgt.velo touch files/native_dashboard   # on
+adb shell run-as fr.armandmgt.velo rm files/native_dashboard      # off
+```
 
 ## Tests
 
