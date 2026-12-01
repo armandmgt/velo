@@ -17,12 +17,8 @@ class ActivitiesController < ApplicationController
   def index
     respond_to do |format|
       format.html { @activities = thumbnail_activities }
-      format.json do
-        # The summary draws no map, so the heavy `path` stays in the database.
-        columns = Activity.column_names - [ "path" ]
-        set = Current.user.activities.select(*columns).order(start_time: :desc, id: :desc)
-        @pagy, @activities = pagy(:keyset, set, limit: json_page_size)
-      end
+      # Same query as the web list, paged by keyset for the native one.
+      format.json { @pagy, @activities = pagy(:keyset, thumbnail_activities, limit: json_page_size) }
     end
   end
 
@@ -130,7 +126,7 @@ class ActivitiesController < ApplicationController
     columns = Activity.column_names - [ "path" ]
     Current.user.activities
       .select(*columns, Arel.sql("ST_Simplify(path, #{THUMBNAIL_SIMPLIFY_TOLERANCE}) AS path"))
-      .order(start_time: :desc)
+      .order(start_time: :desc, id: :desc)
   end
 
   def visibility_only_update?
