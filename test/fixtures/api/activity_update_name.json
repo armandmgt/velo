@@ -1,0 +1,11 @@
+{
+  "id": 980190962,
+  "name": "Ma sortie",
+  "description": "Super sortie",
+  "sport": "bike",
+  "visibility": "private",
+  "map_hidden": false,
+  "gear_id": null,
+  "name_pending": false,
+  "share_url": null
+}

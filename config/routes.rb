@@ -56,9 +56,7 @@ Rails.application.routes.draw do
     end
   end
   resources :segments, only: :show
-  resources :best_efforts, only: [] do
-    resource :removal, only: %i[ create destroy ], module: :best_efforts
-  end
+  resources :best_efforts, only: :update
   resources :records, only: :index
   resources :planned_routes, only: %i[ index new create edit update show destroy ] do
     post :preview, on: :collection
