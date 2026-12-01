@@ -8,9 +8,7 @@ class BestEffortsController < ApplicationController
 
     respond_to do |format|
       format.html { redirect_back_or_to activity_path(@best_effort.activity_id), status: :see_other }
-      format.json do
-        render json: @best_effort.as_json(only: %i[ id activity_id distance elapsed_seconds average_power rank start_index end_index removed_at ])
-      end
+      format.json
     end
   end
 

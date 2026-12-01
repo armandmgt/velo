@@ -8,13 +8,24 @@ this page is the house style every `format.json` branch follows.
 
 - **SI units only:** metres, seconds, metres per second, watts, bpm. No km, km/h
   or pace. All display formatting happens in the app.
-- **Timestamps** are ISO 8601 with an offset (`2026-01-15T10:30:00+01:00`).
+- **Timestamps** are ISO 8601 with an offset, to the second
+  (`2026-01-15T10:30:00+01:00`, or `2026-01-15T09:30:00Z` in UTC): `iso8601` in the view.
   Durations are a number of seconds, not an ISO 8601 duration.
 - **Enums** are their Rails keys (`"mountain_bike_ride"`, `"private"`), never a
   translated label.
 - **No French strings**, except the error `message` below. User-entered text
   (activity names, descriptions) is data, not a label, and comes back as typed.
 - Large numeric series are plain arrays, not one object per point.
+
+## Bodies are Jbuilder views
+
+A success body is a Jbuilder view beside the HTML one
+(`app/views/activities/update.json.jbuilder`), so the action only picks the
+format. A shape that more than one endpoint returns is a partial
+(`best_efforts/_best_effort.json.jbuilder`). A body lists its fields
+explicitly: what the client sent never decides the shape. Errors don't go
+through views; they use `render_json_error` below. `sessions#show` still
+renders its hash inline and predates this rule.
 
 ## Changes are additive only
 
@@ -61,7 +72,8 @@ its shape until `MINIMUM_NATIVE_BUILD` is past the builds that read it.
 ## No redirects
 
 Every action the apps call has an explicit `format.json` branch: `DELETE` → 204,
-`PATCH` → 200 with the updated fields. An `after_action` in `ApplicationController`
+`PATCH` → 200 with every field it can change, whichever were sent (a
+side effect, like a sport change dropping the gear, shows up too). An `after_action` in `ApplicationController`
 raises `JsonRedirectError` when a JSON response is a 3xx, in development and
 test, so a forgotten branch fails CI. Production only logs it.
 
