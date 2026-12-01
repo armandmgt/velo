@@ -111,7 +111,9 @@ dependencies {
     // MapLibre GL Native — the live map behind the recording screen (Recording.dc.html
     // redesign). Consumes the same MapTiler style the web uses, via the style URL
     // delivered in the path configuration's `settings` (ConfigurationsController).
-    implementation("org.maplibre.gl:android-sdk:11.8.0")
+    // OpenGL ES renderer (not the default Vulkan one in 13.x): GL is what 11.x used and what
+    // the emulator and older target devices are known to render; Vulkan is unverified here.
+    implementation("org.maplibre.gl:android-sdk-opengl:13.8.0")
 
     // Room — persists the in-progress recording session + ordered points so a ride
     // survives a process kill (#56). room-ktx adds coroutine/suspend support.
