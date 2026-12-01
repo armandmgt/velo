@@ -39,10 +39,7 @@ class ActivitiesTest < ApplicationSystemTestCase
     # The renamed activity drops out of the prompt without a full navigation.
     assert_no_selector "#dashboard_name_prompts", text: "Vos dernières sorties"
     assert_equal "Sortie du matin", activity.reload.name
-
-    # The dashboard's recent-activity card shows the new name too: the refresh
-    # broadcast carries this form's request id, so Turbo ignores it and the
-    # stream response must replace the card itself.
-    assert_selector "##{ActionView::RecordIdentifier.dom_id(activity)}", text: "Sortie du matin"
+    # The recent-activity card picks up the new name without a reload.
+    assert_selector "#activity_#{activity.id}", text: "Sortie du matin"
   end
 end
