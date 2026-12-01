@@ -49,7 +49,17 @@ data class ActivityDetailModel(
     val selection: ActivitySelection = ActivitySelection.EMPTY,
     val effort: EffortScoreModel? = null,
     val zones: ZonesModel = ZonesModel(),
+    val visibility: Visibility = Visibility.Private,
+    /** The signed share link; null unless the activity is shareable or public. */
+    val shareUrl: String? = null,
+    val efforts: EffortsModel = EffortsModel(),
 ) {
+    /** The nav bar's share button: only when there is a link to share. */
+    val canShare: Boolean get() = shareUrl != null && visibility != Visibility.Private
+
+    /** [visibility] and [shareUrl] as the visibility `PATCH` answered them. */
+    fun withVisibility(visibility: Visibility, shareUrl: String?) = copy(visibility = visibility, shareUrl = shareUrl)
+
     companion object {
         fun from(document: ActivityDocument, streams: ActivityStreams): ActivityDetailModel {
             val running = document.sportCategory == "running"
@@ -70,6 +80,9 @@ data class ActivityDetailModel(
                 selection = ActivitySelection.from(streams),
                 effort = EffortScoreModel.from(document.effortScore),
                 zones = ZonesModel.from(document),
+                visibility = Visibility.fromWire(document.visibility),
+                shareUrl = document.shareUrl,
+                efforts = EffortsModel.from(document, hasTrack = document.track != null),
             )
         }
 
