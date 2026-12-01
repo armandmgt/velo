@@ -33,7 +33,9 @@ class ActivityWritesJsonTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "shareable", @activity.reload.visibility
     assert_equal shared_activity_url(@activity.signed_id(purpose: :share)), response.parsed_body["share_url"]
-    assert_golden "activity_update_visibility"
+    # The signature depends on the environment's secret key base, so the golden masks it.
+    masked = response.parsed_body.merge("share_url" => response.parsed_body["share_url"].sub(/--\h+\z/, "--<signature>"))
+    assert_golden "activity_update_visibility", masked
   end
 
   test "patch of visibility back to private has no share url" do
