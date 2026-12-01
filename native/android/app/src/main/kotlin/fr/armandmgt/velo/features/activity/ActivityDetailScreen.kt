@@ -22,6 +22,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +64,7 @@ fun ActivityDetailScreen(
     onGearClick: (GearLine) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    router: ActivityRouter = ActivityRouter {},
 ) {
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         when (state) {
@@ -67,7 +74,7 @@ fun ActivityDetailScreen(
                 Message("Cette activité est introuvable.", retry = null)
             ActivityDetailState.Failed ->
                 Message("Impossible de charger l'activité.", retry = onRetry)
-            is ActivityDetailState.Loaded -> ActivityDetailContent(state.model, mapSlot, onGearClick)
+            is ActivityDetailState.Loaded -> ActivityDetailContent(state.model, mapSlot, onGearClick, router)
         }
     }
 }
@@ -85,7 +92,14 @@ private fun Message(text: String, retry: (() -> Unit)?) {
 }
 
 @Composable
-private fun ActivityDetailContent(model: ActivityDetailModel, mapSlot: MapSlot, onGearClick: (GearLine) -> Unit) {
+private fun ActivityDetailContent(
+    model: ActivityDetailModel,
+    mapSlot: MapSlot,
+    onGearClick: (GearLine) -> Unit,
+    router: ActivityRouter,
+) {
+    // One selection for the whole screen: scrubbing any chart moves the map marker.
+    var selection by remember { mutableStateOf(SelectionState()) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Header(model)
         model.gear?.let { GearRow(it, onGearClick) }
@@ -97,7 +111,8 @@ private fun ActivityDetailContent(model: ActivityDetailModel, mapSlot: MapSlot, 
             )
         }
         Metrics(model.metrics)
-        model.map?.let { map ->
+        model.map?.let { baseMap ->
+            val map = remember(baseMap, selection) { model.selection.applyTo(baseMap, selection) }
             // MapLibre's view swallows semantics, so the tag sits on this container.
             Box(
                 Modifier
@@ -108,7 +123,13 @@ private fun ActivityDetailContent(model: ActivityDetailModel, mapSlot: MapSlot, 
                     .testTag(MAP_TEST_TAG),
             ) { mapSlot(map, Modifier.fillMaxSize()) }
         }
-        model.elevation?.let { ElevationChart(it) }
+        model.elevation?.let { ElevationChart(it) { index -> selection = selection.copy(scrubIndex = index) } }
+        model.charts?.let { MetricChartSection(it, onScrub = { index -> selection = selection.copy(scrubIndex = index) }) }
+        model.effort?.let { EffortScoreRow(it, router) }
+        model.zones.heartRate?.let { ZoneSectionView(it, HR_ZONES_TEST_TAG) }
+        model.zones.heartRateHint?.let { ZoneHintView(it, router, HR_HINT_TEST_TAG) }
+        model.zones.power?.let { ZoneSectionView(it, POWER_ZONES_TEST_TAG) }
+        model.zones.powerHint?.let { ZoneHintView(it, router, POWER_HINT_TEST_TAG) }
     }
 }
 
@@ -177,7 +198,7 @@ private fun MetricTile(metric: MetricModel, modifier: Modifier) {
 }
 
 @Composable
-private fun ElevationChart(profile: ElevationProfile) {
+private fun ElevationChart(profile: ElevationProfile, onScrub: (Int?) -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
     Column(Modifier.padding(bottom = 16.dp).testTag(ELEVATION_TEST_TAG)) {
         Text(
@@ -186,7 +207,21 @@ private fun ElevationChart(profile: ElevationProfile) {
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
             modifier = Modifier.padding(bottom = 8.dp),
         )
-        Canvas(Modifier.fillMaxWidth().height(140.dp)) {
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(140.dp)
+                .pointerInput(profile) {
+                    detectDragGestures(
+                        onDragStart = { onScrub(profile.indexAt(it.x / size.width)) },
+                        onDragEnd = { onScrub(null) },
+                        onDragCancel = { onScrub(null) },
+                    ) { change, _ ->
+                        change.consume()
+                        onScrub(profile.indexAt(change.position.x / size.width))
+                    }
+                },
+        ) {
             val minAlt = profile.minAltitude
             val span = (profile.maxAltitude - minAlt).coerceAtLeast(1.0)
             val total = profile.totalDistance.coerceAtLeast(1.0)

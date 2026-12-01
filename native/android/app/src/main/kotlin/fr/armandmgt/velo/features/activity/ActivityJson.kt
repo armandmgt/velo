@@ -36,6 +36,9 @@ data class ActivityDocument(
     @SerialName("map_hidden") val mapHidden: Boolean = false,
     val gear: GearRef? = null,
     val track: Track? = null,
+    @SerialName("effort_score") val effortScore: EffortScoreJson? = null,
+    @SerialName("heart_rate_zones") val heartRateZones: List<ZoneJson>? = null,
+    @SerialName("power_zones") val powerZones: List<ZoneJson>? = null,
 ) {
     companion object {
         fun decode(body: String): ActivityDocument = ApiJson.decodeFromString(body)
@@ -44,6 +47,22 @@ data class ActivityDocument(
 
 @Serializable
 data class GearRef(val id: Long, val name: String, val kind: String? = null)
+
+/** `effort_score`: `band` is one of `much_easier` .. `much_harder`, or null. */
+@Serializable
+data class EffortScoreJson(val value: Double, val band: String? = null, val source: String? = null)
+
+/** One row of `heart_rate_zones` (bpm bounds) or `power_zones` (watt bounds). `max_*` is null on the open top zone. */
+@Serializable
+data class ZoneJson(
+    val zone: Int,
+    @SerialName("min_bpm") val minBpm: Int? = null,
+    @SerialName("max_bpm") val maxBpm: Int? = null,
+    @SerialName("min_watts") val minWatts: Int? = null,
+    @SerialName("max_watts") val maxWatts: Int? = null,
+    val seconds: Int = 0,
+    val percent: Double = 0.0,
+)
 
 /** A GeoJSON LineString: `[lng, lat]` pairs. */
 @Serializable

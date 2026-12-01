@@ -36,6 +36,9 @@ data class ActivityMapModel(
     fun scrubbedTo(elapsedS: Int?): ActivityMapModel =
         copy(scrubPoint = elapsedS?.let { target -> timeline.minByOrNull { kotlin.math.abs(it.elapsedS - target) }?.point })
 
+    /** Marker at exactly [point] (a chart index with no GPS fix has none), or none when null. */
+    fun scrubbedToPoint(point: LngLat?): ActivityMapModel = copy(scrubPoint = point)
+
     /** Draws the part of the route between [startS] and [endS] (inclusive); null clears it. */
     fun highlighting(startS: Int?, endS: Int?): ActivityMapModel {
         if (startS == null || endS == null) return copy(highlightedRange = null, highlightGeoJson = null)
