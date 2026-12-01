@@ -32,6 +32,7 @@ class AuthSession(
     build: Int,
     base: OkHttpClient = OkHttpClient(),
 ) {
+    private val root = baseUrl.toHttpUrl()
     private val userAgent = "Velo-Android/$build"
     private val _state = MutableStateFlow(if (store.read() != null) AuthState.SignedIn else AuthState.SignedOut)
     val state: StateFlow<AuthState> = _state.asStateFlow()
@@ -60,6 +61,20 @@ class AuthSession(
      */
     suspend fun signIn(): Boolean = withContext(Dispatchers.IO) {
         handle(exchanger.exchange(staleToken = null)) is ExchangeResult.Token
+    }
+
+    /**
+     * Ends the server session (best effort: an unreachable server must not trap
+     * the user signed in), then signs out locally.
+     */
+    suspend fun signOut() {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val request = Request.Builder().url(root.resolve("/session")!!).delete().build()
+                client.newBuilder().followRedirects(false).build().newCall(request).execute().close()
+            }
+        }
+        signOutLocally()
     }
 
     /** Deletes the token and the webview cookies, then flips to the sign-in root. */

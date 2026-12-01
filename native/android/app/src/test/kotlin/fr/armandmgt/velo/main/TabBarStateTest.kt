@@ -11,6 +11,14 @@ class TabBarStateTest {
     private val routes = TabBarState(selectedTab = TabBarState.PLANNED_ROUTES_TAB)
 
     @Test
+    fun `the menu shows on tab roots only, never under a modal`() {
+        assertTrue(dashboard.menuVisible)
+        assertTrue(routes.menuVisible)
+        assertFalse(activities.copy(atTabRoot = false).menuVisible)
+        assertFalse(dashboard.copy(modalShowing = true).menuVisible)
+    }
+
+    @Test
     fun `the FAB follows the selected tab`() {
         assertEquals(FabMode.Record, dashboard.fabMode)
         assertEquals(FabMode.NewActivity, activities.fabMode)

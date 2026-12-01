@@ -81,4 +81,14 @@
         tools:text="2"
         tools:visibility="visible" />
 
+    <!-- The app-drawn "⋯" menu (GlobalMenuButton), tab roots only. Floats over the
+         top-right of the web view's toolbar; MainActivity hides it on pushed screens and modals. -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/menu_button"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:elevation="8dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

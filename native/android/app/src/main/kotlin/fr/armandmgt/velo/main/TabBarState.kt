@@ -32,6 +32,8 @@ data class TabBarState(
     /** The selected tab is presenting a modal destination (e.g. a "/new" form). */
     val modalShowing: Boolean = false,
     val keyboardVisible: Boolean = false,
+    /** The selected tab shows its root screen, not a pushed one. */
+    val atTabRoot: Boolean = true,
     /** Sorties à nommer plus entretiens en retard: the count on the Tableau de bord tab. */
     val dashboardBadge: Int = 0,
 ) {
@@ -47,6 +49,10 @@ data class TabBarState(
     /** Hidden under modals and while the keyboard is up. */
     val barVisible: Boolean
         get() = !modalShowing && !keyboardVisible
+
+    /** The "⋯" menu belongs to tab roots only: pushed screens and modals show their own actions. */
+    val menuVisible: Boolean
+        get() = atTabRoot && !modalShowing
 
     /** The FAB floats over the web content, so a modal would overlap it. */
     val fabVisible: Boolean

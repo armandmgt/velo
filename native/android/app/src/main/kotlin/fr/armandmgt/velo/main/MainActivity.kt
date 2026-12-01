@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 class MainActivity : HotwireActivity() {
     private lateinit var recordFab: FloatingActionButton
     private lateinit var unsentBadge: TextView
+    private lateinit var menuButton: View
 
     private var tabBarState by mutableStateOf(TabBarState())
 
@@ -66,6 +67,7 @@ class MainActivity : HotwireActivity() {
         // touches recordFab.
         recordFab = findViewById(R.id.record_fab)
         unsentBadge = findViewById(R.id.record_fab_badge)
+        menuButton = findViewById(R.id.menu_button)
 
         // Signing out (or a second 401) flips the auth state; swap the root then.
         observeAuthState(
@@ -85,6 +87,11 @@ class MainActivity : HotwireActivity() {
                     onKeyboardVisibleChanged = { visible -> updateState { copy(keyboardVisible = visible) } },
                 )
             }
+        }
+
+        findViewById<ComposeView>(R.id.menu_button).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent { GlobalMenuButton(onSelect = ::onMenuItemSelected) }
         }
 
         selectTab(DASHBOARD_TAB_INDEX)
@@ -136,8 +143,17 @@ class MainActivity : HotwireActivity() {
             if (delegate.currentNavigator?.host?.navController != controller) {
                 return@OnDestinationChangedListener
             }
-            updateState { copy(modalShowing = isModal(arguments)) }
+            updateState { copy(modalShowing = isModal(arguments), atTabRoot = controller.previousBackStackEntry == null) }
         }
+
+    private fun onMenuItemSelected(item: GlobalMenuItem) {
+        val app = application as VeloApplication
+        GlobalMenu.select(
+            item,
+            router = { path -> delegate.currentNavigator?.route(BuildConfig.BASE_URL + path) },
+            signOut = { lifecycleScope.launch { app.authSession.signOut() } },
+        )
+    }
 
     /** The typed accessor is library-internal; read the raw argument the path config sets for modals. */
     private fun isModal(arguments: Bundle?) =
@@ -157,8 +173,9 @@ class MainActivity : HotwireActivity() {
         }
         // A modal belongs to the tab it was opened on, so read the new tab's own state.
         val destination = delegate.currentNavigator?.host?.navController?.currentBackStackEntry
+        val atRoot = delegate.currentNavigator?.host?.navController?.previousBackStackEntry == null
         updateState {
-            copy(selectedTab = tab.configuration.name, modalShowing = isModal(destination?.arguments))
+            copy(selectedTab = tab.configuration.name, modalShowing = isModal(destination?.arguments), atTabRoot = atRoot)
         }
         TabEvents.selected(tab.configuration.name)
     }
@@ -178,6 +195,7 @@ class MainActivity : HotwireActivity() {
     private fun renderFab() {
         val state = tabBarState
         recordFab.isVisible = state.fabVisible
+        menuButton.isVisible = state.menuVisible
         when (state.fabMode) {
             FabMode.RecordInProgress -> configureFab(
                 R.drawable.ic_record,
