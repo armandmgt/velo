@@ -1,7 +1,7 @@
 require "test_helper"
 
 # The writes the native detail and dashboard make (ADR 0008, ADR 0009, #67):
-# partial update, delete, and Retirer / Rétablir on a best effort.
+# partial update, delete, and Retirer / Rétablir (the `removed` flag) on a best effort.
 class ActivityWritesJsonTest < ActionDispatch::IntegrationTest
   golden_clock
 
@@ -112,42 +112,41 @@ class ActivityWritesJsonTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  # POST / DELETE /best_efforts/:id/removal.json
+  # PATCH /best_efforts/:id.json { best_effort: { removed: } }
 
   test "removing a best effort returns it" do
     effort = create_effort(@activity)
-    post best_effort_removal_path(effort, format: :json), headers: @headers
+    patch best_effort_path(effort, format: :json), params: { best_effort: { removed: true } }, headers: @headers
 
     assert_response :success
     assert effort.reload.removed?
-    assert_golden "best_effort_removal_create", normalize_effort(response.parsed_body, effort)
+    assert_golden "best_effort_update_removed", normalize_effort(response.parsed_body, effort)
   end
 
   test "restoring a best effort returns it" do
     effort = create_effort(@activity)
     effort.remove!
-    delete best_effort_removal_path(effort, format: :json), headers: @headers
+    patch best_effort_path(effort, format: :json), params: { best_effort: { removed: false } }, headers: @headers
 
     assert_response :success
     assert_not effort.reload.removed?
-    assert_golden "best_effort_removal_destroy", normalize_effort(response.parsed_body, effort)
+    assert_golden "best_effort_update_restored", normalize_effort(response.parsed_body, effort)
   end
 
-  test "removal without credentials is a 401" do
+  test "best effort patch without credentials is a 401" do
     effort = create_effort(@activity)
-    post best_effort_removal_path(effort, format: :json)
+    patch best_effort_path(effort, format: :json), params: { best_effort: { removed: true } }
 
     assert_response :unauthorized
     assert_not effort.reload.removed?
   end
 
-  test "removal of another user's best effort is a 404" do
+  test "best effort patch of another user's effort is a 404" do
     effort = create_effort(activities(:two))
-    post best_effort_removal_path(effort, format: :json), headers: @headers
-    assert_response :not_found
+    patch best_effort_path(effort, format: :json), params: { best_effort: { removed: true } }, headers: @headers
 
-    delete best_effort_removal_path(effort, format: :json), headers: @headers
     assert_response :not_found
+    assert_not effort.reload.removed?
   end
 
   private
