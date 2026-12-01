@@ -21,6 +21,13 @@ module ActiveSupport
 
     include ReverseGeocodeHelper
 
+    # `Authorization` header carrying a `:native_api` bearer for `user` (on a fresh Session
+    # row), or for an existing Session.
+    def bearer_for(user_or_session)
+      session = user_or_session.is_a?(Session) ? user_or_session : user_or_session.sessions.create!
+      { "Authorization" => "Bearer #{session.generate_token_for(:native_api)}" }
+    end
+
     def login(user, password = "password")
       post session_path, params: { user: { email_address: user.email_address, password: password } }
     end

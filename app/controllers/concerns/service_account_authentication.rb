@@ -17,6 +17,12 @@ module ServiceAccountAuthentication
   end
 
   private
+    # Bearer auth here is for service accounts only: a person's native token isn't accepted
+    # on admin routes, and neither skips CSRF nor authenticates.
+    def find_session_by_bearer
+      nil
+    end
+
     def resume_session
       super || (Current.session = find_session_by_token)
     end
