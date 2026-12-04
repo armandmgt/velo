@@ -1,0 +1,63 @@
+# Native apps (Hotwire Native)
+
+The Rails app is wrapped by native iOS and Android apps under `native/`, using
+Hotwire Native (Strada bridge). The web side and the native shells share
+identifier `fr.armandmgt.velo`.
+
+- **Layout:** `native/ios/` is an Xcode project — generated from `project.yml`
+  via `xcodegen`. `native/android/` is a Gradle project.
+- **Dev server for native work: `bin/dev-native`, not `bin/dev`.** It sets
+  `VELO_NATIVE_DEV=1`, which `config/environments/development.rb` reads to turn
+  off two dev-only features that make the native web views fail where
+  production doesn't: Herb/ReActionView `debug_mode` (wraps ERB output in
+  `<span>`s even inside `<head>`, so the parser closes `<head>` early, tracked
+  assets differ between pages, `pageInvalidated` fires on every push and iOS
+  screens stick) and Hotwire Spark (live-swaps changed CSS, hiding the deploy
+  trigger). Use it whenever the iOS/Android shells or Maestro flows hit the dev
+  server; a failure seen only under plain `bin/dev` is not a real failure.
+- **Run them:** each folder has a `mise.toml` exposing platform tasks (start
+  `bin/dev-native` from the repo root first).
+  - `cd native/ios && mise run debug` — boots an iOS simulator (auto-picks an
+    available iPhone), regenerates `Velo.xcodeproj` via `xcodegen` if missing,
+    builds the Debug scheme, installs to the simulator, and launches the app.
+    The `simulator` task can be run alone to just boot a device.
+  - `cd native/android && mise run debug` — boots an emulator (first available
+    AVD) if none is attached, then `./gradlew :app:installDebug` and starts
+    `fr.armandmgt.velo/.main.MainActivity`. The `emulator` task boots alone.
+- **Verifying native changes — use Maestro, not `simctl` screenshots.** To debug
+  or verify a native change, drive the running app with Maestro and read state
+  from the accessibility tree; don't eyeball `xcrun simctl io … screenshot` PNGs.
+  The Maestro binary is at `~/.maestro/bin/maestro` (not on `PATH`).
+  - `maestro hierarchy` dumps the on-screen tree as JSON. It **exposes WebView
+    content** (activity names, section headers, tab labels appear as
+    `accessibilityText`/`text`), so use it to discover and confirm locators
+    instead of reading pixels.
+  - Flows live in `native/{ios,android}/maestro/*.yaml` (tag `regression`), and
+    run against `bin/dev-native`. Run
+    one with `maestro test native/ios/maestro/<flow>.yaml`, or the whole suite
+    with `maestro test native/ios/maestro/`. Keep the iOS and Android flows as
+    mirrors. **Commit a flow when it guards a feature; discard throwaway
+    debugging flows.**
+  - Gotchas: after a login or tab-switch transition, insert
+    `waitForAnimationToEnd` before asserting WebView text — the first query
+    otherwise races the transition and the element reads as not-visible. A
+    CSS-uppercased string (e.g. `text-transform` headings) surfaces uppercased on
+    iOS but DOM-cased on Android, so match it with a tolerant alternation like
+    `"ACTIVITÉS RÉCENTES|Activités récentes"`. `record_flow` drops a
+    `record-review.png` in the CWD (a `takeScreenshot` artifact) — don't commit it.
+- **Path configuration:** native apps fetch routing rules pre-login from
+  `ConfigurationsController` (`/configurations/ios_v1`, `/configurations/android_v1`,
+  both `allow_unauthenticated_access`). `MODAL_PATTERNS` (routes ending in
+  `/new` or `/edit`) present modally; `AUTH_PATTERNS` (`/session/new`,
+  `/users/new`) disable pull-to-refresh; everything else pushes onto the
+  native nav stack. Android rules additionally route every URL to
+  `hotwire://fragment/web`.
+- **Bridge components:** Stimulus controllers under
+  `app/javascript/controllers/bridge/` (`navbar_buttons`, `notification_count`,
+  `push_subscription`) implement the web side via `@hotwired/hotwire-native-bridge`
+  (pinned in `config/importmap.rb`). Elements opt in with
+  `data-controller="bridge--<name>"` and `data-bridge-*` attributes — e.g.
+  `data-bridge-ios-image` / `data-bridge-android-image` carry SF Symbol /
+  Material icon names that the native shell renders into its nav bar.
+- **Native-only styling:** `app/assets/stylesheets/native.css` ships overrides
+  scoped to the native webviews (hide the web navbar, etc.).
