@@ -61,33 +61,35 @@ class ActivitiesController < ApplicationController
           flash.now[:alert] = "L'activité n'a pas pu être créée : #{@activity.errors.full_messages.to_sentence}."
           render :new, status: :unprocessable_content
         end
-        format.json { render json: { errors: @activity.errors.full_messages }, status: :unprocessable_content }
+        # Predates the error envelope; kept until MINIMUM_NATIVE_BUILD is past the builds that read it.
+        format.json { render json: { errors: @activity.errors.full_messages }, status: :unprocessable_content } # rubocop:disable Velo/RenderJsonBody
       end
     end
   rescue ActiveRecord::RecordNotUnique
     (replay = replayed_recording) ? respond_with_created(replay) : raise
   end
 
-  # One partial update for the activity (ADR 0009). The inline visibility
-  # control sends only `visibility`; that save changes nothing else and skips
-  # the edit form's side effects, such as clearing `name_pending`.
+  # One partial update for the activity (ADR 0009): only the sent fields change,
+  # and naming the activity is what clears `name_pending`. The web's inline
+  # controls (name prompt, visibility) answer with a Turbo Stream, the edit form
+  # redirects, and JSON renders `update.json.jbuilder`.
   def update
-    return update_json if request.format.json?
-    return update_visibility_inline if visibility_only_update?
-
-    if @activity.update(activity_params.merge(name_pending: false))
-      if params[:from] == "name_prompt"
-        @pending_activities = Current.user.activities.awaiting_name.order(start_time: :desc)
-        respond_to do |format|
-          format.turbo_stream
-          format.html { redirect_to @activity, notice: "Activité mise à jour.", status: :see_other }
+    if @activity.update(activity_update_params)
+      respond_to do |format|
+        format.turbo_stream { render_inline_update } if inline_update?
+        format.html do
+          redirect_to @activity, notice: ("Activité mise à jour." unless visibility_only_update?), status: :see_other
         end
-      else
-        redirect_to @activity, notice: "Activité mise à jour.", status: :see_other
+        format.json
       end
     else
-      flash.now[:alert] = "L'activité n'a pas pu être mise à jour : #{@activity.errors.full_messages.to_sentence}."
-      render :edit, status: :unprocessable_content
+      respond_to do |format|
+        format.html do
+          flash.now[:alert] = "L'activité n'a pas pu être mise à jour : #{@activity.errors.full_messages.to_sentence}."
+          render :edit, status: :unprocessable_content
+        end
+        format.json { render_json_validation_failed(@activity) }
+      end
     end
   end
 
@@ -101,23 +103,8 @@ class ActivitiesController < ApplicationController
 
   private
 
-  # Only the sent fields change (ADR 0009). Naming a pending activity is what
-  # clears `name_pending`; the body echoes the sent fields, plus `share_url`
-  # (null unless the activity is shareable) when visibility was sent.
-  def update_json
-    attrs = activity_params
-    attrs[:name_pending] = false if attrs.key?(:name)
-
-    if @activity.update(attrs)
-      body = { id: @activity.id }
-      attrs.keys.each { |key| body[key] = @activity.public_send(key) }
-      if attrs.key?(:visibility)
-        body[:share_url] = (shared_activity_url(@activity.signed_id(purpose: :share)) if @activity.shareable_link?)
-      end
-      render json: body
-    else
-      render_json_validation_failed(@activity)
-    end
+  def inline_update?
+    params[:from] == "name_prompt" || visibility_only_update?
   end
 
   # Select every column except the heavy `path`, then re-add a simplified
@@ -133,17 +120,16 @@ class ActivitiesController < ApplicationController
     params[:activity].respond_to?(:keys) && params[:activity].keys == [ "visibility" ]
   end
 
-  def update_visibility_inline
-    @activity.update!(visibility: params.require(:activity).require(:visibility))
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(
-          helpers.dom_id(@activity, :share_section),
-          partial: "activities/share_section",
-          locals: { activity: @activity }
-        )
-      end
-      format.html { redirect_to @activity, status: :see_other }
+  def render_inline_update
+    if params[:from] == "name_prompt"
+      @pending_activities = Current.user.activities.awaiting_name.order(start_time: :desc)
+      render :update
+    else
+      render turbo_stream: turbo_stream.replace(
+        helpers.dom_id(@activity, :share_section),
+        partial: "activities/share_section",
+        locals: { activity: @activity }
+      )
     end
   end
 
@@ -155,7 +141,8 @@ class ActivitiesController < ApplicationController
   def respond_with_created(activity)
     respond_to do |format|
       format.html { redirect_to activity, notice: "Activité créée avec succès." }
-      format.json { render json: { id: activity.id, url: activity_url(activity) }, status: :created, location: activity }
+      # The offline upload queue's body; predates the Jbuilder rule.
+      format.json { render json: { id: activity.id, url: activity_url(activity) }, status: :created, location: activity } # rubocop:disable Velo/RenderJsonBody
     end
   end
 
@@ -175,6 +162,14 @@ class ActivitiesController < ApplicationController
     # A form always sends the key, so an unnamed upload arrives as "" — which
     # would defeat the `name ||=` fallback to the file's own track name.
     permitted[:name] = nil if permitted.key?(:name) && permitted[:name].blank?
+    permitted
+  end
+
+  # What an owner can change after ingestion. The file and `recording_uuid` are
+  # set once, at upload: nothing re-ingests a file attached later.
+  def activity_update_params
+    permitted = params.expect(activity: [ :name, :description, :sport, :visibility, :map_hidden, :gear_id ])
+    permitted[:name_pending] = false if permitted.key?(:name)
     permitted
   end
 end
