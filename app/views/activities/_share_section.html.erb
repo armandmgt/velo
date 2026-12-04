@@ -6,13 +6,13 @@
              submit_url: activity_path(activity),
              model_key: "activity" %>
 
-  <% if activity.shareable_link? %>
+  <% if (share_url = share_url_for(activity)) %>
     <div data-controller="clipboard"
          data-clipboard-success-content-value="<%= t('activity.share.copied') %>">
       <input type="text" readonly
              class="sr-only"
              data-clipboard-target="source"
-             value="<%= shared_activity_url(activity.signed_id(purpose: :share)) %>">
+             value="<%= share_url %>">
       <button type="button"
               class="btn btn-sm"
               data-clipboard-target="button"
