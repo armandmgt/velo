@@ -22,7 +22,7 @@ class PlannedRoutesController < ApplicationController
   def show
     respond_to do |format|
       format.html
-      format.json { render json: route_editor_json(@planned_route) }
+      format.json
       format.gpx do
         send_data @planned_route.to_gpx,
                   filename: "#{@planned_route.name.parameterize.presence || 'route'}.gpx",
@@ -76,10 +76,9 @@ class PlannedRoutesController < ApplicationController
     points = extractor.parse_points.map { |point| [ point[:lon], point[:lat] ] }
     return render_gpx_error(:gpx_no_points) if points.length < 2
 
-    render json: {
-      waypoints: RouteSimplifier.call(points, max_points: MAX_SEEDED_WAYPOINTS),
-      name:      extractor.track_name
-    }
+    @waypoints = RouteSimplifier.call(points, max_points: MAX_SEEDED_WAYPOINTS)
+    @name = extractor.track_name
+    render :import_gpx, formats: :json
   rescue Nokogiri::XML::SyntaxError, EncodingError => e
     Rails.logger.info("GPX import rejected: #{e.class}: #{e.message}")
     render_gpx_error(:gpx_unreadable)
@@ -99,14 +98,8 @@ class PlannedRoutesController < ApplicationController
 
     return render_json_error(:invalid_input, status: :unprocessable_content) unless valid_waypoints?(waypoints)
 
-    result = RoutePlanner.new(sport: sport, waypoints: waypoints).call
-
-    render json: {
-      coordinates: result.coordinates,
-      distance_meters: result.distance_meters,
-      elevation_gain_meters: result.elevation_gain_meters,
-      elevation_samples: result.elevation_samples
-    }
+    @result = RoutePlanner.new(sport: sport, waypoints: waypoints).call
+    render :preview, formats: :json
   rescue BRouterClient::NoRouteFound
     render_json_error :no_route, status: :unprocessable_content
   rescue BRouterClient::Error => e
@@ -197,7 +190,7 @@ class PlannedRoutesController < ApplicationController
   def respond_after_save(planned_route, success_flash)
     section = inline_section
 
-    return render_route_json(planned_route) if request.format.json?
+    return render_saved_route(planned_route) if request.format.json?
 
     if section
       render turbo_stream: turbo_stream.replace(
@@ -210,28 +203,9 @@ class PlannedRoutesController < ApplicationController
     end
   end
 
-  def render_route_json(planned_route)
-    render json: route_json(planned_route), status: planned_route.previously_new_record? ? :created : :ok
-  end
-
-  def route_json(planned_route)
-    {
-      id: planned_route.id,
-      name: planned_route.name,
-      sport: planned_route.sport,
-      visibility: planned_route.visibility,
-      distance_meters: planned_route.distance_meters,
-      elevation_gain_meters: planned_route.elevation_gain_meters
-    }
-  end
-
-  # What the native editor opens with: waypoints plus the stored route, so no BRouter call.
-  def route_editor_json(planned_route)
-    route_json(planned_route).merge(
-      waypoints: planned_route.waypoints,
-      coordinates: planned_route.path_coordinates,
-      elevation_samples: planned_route.elevation_samples || []
-    )
+  # The saved route's summary: create.json.jbuilder / update.json.jbuilder.
+  def render_saved_route(planned_route)
+    render action_name, status: planned_route.previously_new_record? ? :created : :ok
   end
 
   # Only the keys actually sent come back, so an update leaves the rest alone.
