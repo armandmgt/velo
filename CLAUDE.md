@@ -30,7 +30,7 @@ bin/rails db:prepare           # Create and migrate database
 bin/rails db:migrate:with_data # Run schema + data migrations (data_migrate gem)
 ```
 
-Locally, the database runs in Docker (`docker-compose.yml`: `postgis/postgis:17-3.5`, role
+Locally, the database runs in Docker (`docker-compose.yml`: `postgis/postgis:17-3.7`, role
 `velo`, db `velo_development`, port 5432). Always use `docker compose up -d db` — do not start a
 locally installed (e.g. Homebrew) Postgres, which won't have this data. Cloud sessions have no
 Docker: `.claude/hooks/session-start.sh` starts the container's Postgres 17 + PostGIS on the
