@@ -1,4 +1,6 @@
-json.periods @native_periods
+json.periods @periods do |period|
+  json.extract! period, :key, :distance, :moving_time, :elevation_gain, :count, :buckets, :delta_pct, :active_count
+end
 
 json.awaiting_name @awaiting_name do |activity|
   json.id activity.id
