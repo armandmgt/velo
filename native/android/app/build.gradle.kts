@@ -92,6 +92,8 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")
     implementation("androidx.activity:activity-ktx:1.13.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    // The one HTTP client every native screen shares (bearer token, #60).
+    implementation("com.squareup.okhttp3:okhttp:5.3.2")
 
     // Fused Location Provider — streams GPS fixes for the native recording (#55).
     implementation("com.google.android.gms:play-services-location:21.4.0")
@@ -122,6 +124,7 @@ dependencies {
 
     // Pure-JVM unit tests (e.g. the GPX encoder's locale-safe formatting, #57).
     testImplementation("junit:junit:4.13.2")
+    testImplementation("com.squareup.okhttp3:mockwebserver:5.3.2")
     // Robolectric gives the JVM tests a real SQLite and `android.location.Location`,
     // so the Room queries, the store migrations and the stats derived from stored
     // points run against the code that ships rather than against fakes.

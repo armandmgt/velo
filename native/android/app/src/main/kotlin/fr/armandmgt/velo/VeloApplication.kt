@@ -12,6 +12,10 @@ import dev.hotwire.navigation.config.registerRouteDecisionHandlers
 import dev.hotwire.navigation.routing.AppNavigationRouteDecisionHandler
 import dev.hotwire.navigation.routing.BrowserTabRouteDecisionHandler
 import dev.hotwire.navigation.routing.SystemNavigationRouteDecisionHandler
+import fr.armandmgt.velo.auth.AuthSession
+import fr.armandmgt.velo.auth.FileTokenStore
+import fr.armandmgt.velo.auth.KeystoreTokenCipher
+import fr.armandmgt.velo.auth.WebViewCookieSource
 import fr.armandmgt.velo.bridge.AuthenticationComponent
 import fr.armandmgt.velo.bridge.NavbarButtonsComponent
 import fr.armandmgt.velo.bridge.NotificationCountComponent
@@ -20,10 +24,21 @@ import fr.armandmgt.velo.features.web.WebFragment
 import fr.armandmgt.velo.main.FileDownloadRouteDecisionHandler
 import fr.armandmgt.velo.main.SignOutRouteDecisionHandler
 import fr.armandmgt.velo.main.TabRouteDecisionHandler
+import java.io.File
 
 class VeloApplication : Application() {
+    /** The bearer token and the one HTTP client every native screen uses. */
+    lateinit var authSession: AuthSession
+        private set
+
     override fun onCreate() {
         super.onCreate()
+        authSession = AuthSession(
+            baseUrl = BuildConfig.BASE_URL,
+            store = FileTokenStore(File(filesDir, "native_token.bin"), KeystoreTokenCipher()),
+            cookies = WebViewCookieSource(),
+            build = BuildConfig.VERSION_CODE,
+        )
         configureHotwire()
     }
 

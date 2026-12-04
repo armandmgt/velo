@@ -1,10 +1,10 @@
 package fr.armandmgt.velo.main
 
-import android.content.Intent
 import dev.hotwire.core.config.Hotwire
 import dev.hotwire.navigation.activities.HotwireActivity
 import dev.hotwire.navigation.navigator.NavigatorConfiguration
 import dev.hotwire.navigation.routing.Router
+import fr.armandmgt.velo.VeloApplication
 
 /**
  * Mirror of the iOS shell's `is_after_sign_out_path` proposal-handling. When
@@ -33,11 +33,9 @@ class SignOutRouteDecisionHandler : Router.RouteDecisionHandler {
         // proposal comes from the authenticated MainActivity.
         if (activity !is MainActivity) return Router.Decision.NAVIGATE
 
-        val back = Intent(activity, LoginActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-        }
-        activity.startActivity(back)
-        activity.finish()
+        // Deletes the token and webview cookies; MainActivity observes the
+        // resulting SignedOut state and swaps the root back to LoginActivity.
+        (activity.application as VeloApplication).authSession.signOutLocally()
         return Router.Decision.CANCEL
     }
 }

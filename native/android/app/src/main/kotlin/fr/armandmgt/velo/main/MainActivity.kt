@@ -22,6 +22,7 @@ import dev.hotwire.navigation.tabs.navigatorConfigurations
 import dev.hotwire.navigation.util.applyDefaultImeWindowInsets
 import fr.armandmgt.velo.BuildConfig
 import fr.armandmgt.velo.R
+import fr.armandmgt.velo.VeloApplication
 import fr.armandmgt.velo.features.record.RecordingActivity
 import fr.armandmgt.velo.features.record.RecordingHandoff
 import fr.armandmgt.velo.features.record.data.RecordingDatabase
@@ -61,6 +62,13 @@ class MainActivity : HotwireActivity() {
         // touches recordFab.
         recordFab = findViewById(R.id.record_fab)
         unsentBadge = findViewById(R.id.record_fab_badge)
+
+        // Signing out (or a second 401) flips the auth state; swap the root then.
+        observeAuthState(
+            (application as VeloApplication).authSession,
+            signedOut = AuthDestination.Login,
+            signedIn = AuthDestination.Stay,
+        )
 
         initializeBottomTabs()
 
