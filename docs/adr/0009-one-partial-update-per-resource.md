@@ -33,5 +33,8 @@ validations.
   `tags` keeps the route's tags, while an empty list removes them.
 - Inline controls submit as Turbo Stream, and `update` replies by replacing just
   the section that changed. A normal form submit still redirects.
-- This rule is about attributes. A nested resource that models a real thing,
-  such as a best effort's `removal`, is not a per-field endpoint and stays.
+- State the server stamps is still changed through `update`, as a flag the
+  client sends: a best effort's Retirer / Rétablir is `PATCH /best_efforts/:id`
+  with `removed: true | false`, and the server sets or clears `removed_at`. It
+  used to be a nested `removal` resource (`POST` / `DELETE`), a second write
+  pattern the apps would have had to learn for one column.
