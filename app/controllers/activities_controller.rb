@@ -23,6 +23,11 @@ class ActivitiesController < ApplicationController
   end
 
   def show
+    # Zones, band and efforts change without touching the activity row, so
+    # their sources go into the ETag too.
+    fresh_when etag: [ @activity, @activity.user, @activity.gear,
+                       @activity.best_efforts.maximum(:updated_at),
+                       @activity.segment_efforts.maximum(:updated_at) ] if request.format.json?
   end
 
   def new

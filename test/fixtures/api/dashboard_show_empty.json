@@ -1,0 +1,175 @@
+{
+  "periods": [
+    {
+      "key": "week",
+      "distance": 0.0,
+      "moving_time": 0,
+      "elevation_gain": 0.0,
+      "count": 0,
+      "buckets": [
+        {
+          "start": "2025-10-27",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-11-03",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-11-10",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-11-17",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-11-24",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-12-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-12-08",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-12-15",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-12-22",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-12-29",
+          "distance": 0.0
+        },
+        {
+          "start": "2026-01-05",
+          "distance": 0.0
+        },
+        {
+          "start": "2026-01-12",
+          "distance": 0.0
+        }
+      ],
+      "delta_pct": null,
+      "active_count": 0
+    },
+    {
+      "key": "month",
+      "distance": 0.0,
+      "moving_time": 0,
+      "elevation_gain": 0.0,
+      "count": 0,
+      "buckets": [
+        {
+          "start": "2025-02-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-03-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-04-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-05-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-06-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-07-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-08-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-09-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-10-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-11-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-12-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2026-01-01",
+          "distance": 0.0
+        }
+      ],
+      "delta_pct": null,
+      "active_count": 0
+    },
+    {
+      "key": "year",
+      "distance": 0.0,
+      "moving_time": 0,
+      "elevation_gain": 0.0,
+      "count": 0,
+      "buckets": [
+        {
+          "start": "2022-01-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2023-01-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2024-01-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2025-01-01",
+          "distance": 0.0
+        },
+        {
+          "start": "2026-01-01",
+          "distance": 0.0
+        }
+      ],
+      "delta_pct": null,
+      "active_count": 0
+    },
+    {
+      "key": "all",
+      "distance": 0.0,
+      "moving_time": 0,
+      "elevation_gain": 0.0,
+      "count": 0,
+      "buckets": [
+        {
+          "start": "2026-01-01",
+          "distance": 0.0
+        }
+      ],
+      "delta_pct": null,
+      "active_count": 0
+    }
+  ],
+  "awaiting_name": [],
+  "overdue_components": [],
+  "records": {
+    "cycling": null,
+    "running": null
+  },
+  "recent": []
+}

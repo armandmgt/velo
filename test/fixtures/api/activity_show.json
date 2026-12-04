@@ -1,0 +1,186 @@
+{
+  "id": 9001,
+  "name": "Sortie 9001",
+  "sport": "bike",
+  "sport_category": "cycling",
+  "start_time": "2026-01-10T09:00:00+01:00",
+  "end_time": "2026-01-10T09:02:00+01:00",
+  "location": "Paris",
+  "distance": 5000.0,
+  "moving_time": 120,
+  "elapsed_time": 120,
+  "total_elevation_gain": 120.0,
+  "avg_speed": 41.667,
+  "max_speed": 12.5,
+  "avg_heart_rate": 150,
+  "max_heart_rate": 179,
+  "avg_power": 198,
+  "normalized_power": 180,
+  "max_power": 245,
+  "avg_cadence": 85,
+  "description": "Super sortie",
+  "visibility": "shareable",
+  "map_hidden": false,
+  "share_url": "http://www.example.com/a/eyJfcmFpbHMiOnsiZGF0YSI6OTAwMSwicHVyIjoiYWN0aXZpdHkvc2hhcmUifX0--<signature>",
+  "gear": {
+    "id": 411629426,
+    "name": "Vélo de course",
+    "kind": "bike"
+  },
+  "effort_score": {
+    "value": 87.5,
+    "band": null,
+    "source": "heart_rate"
+  },
+  "heart_rate_zones": [
+    {
+      "zone": 1,
+      "min_bpm": 0,
+      "max_bpm": 114,
+      "seconds": 0,
+      "percent": 0
+    },
+    {
+      "zone": 2,
+      "min_bpm": 114,
+      "max_bpm": 133,
+      "seconds": 26,
+      "percent": 22
+    },
+    {
+      "zone": 3,
+      "min_bpm": 133,
+      "max_bpm": 152,
+      "seconds": 38,
+      "percent": 32
+    },
+    {
+      "zone": 4,
+      "min_bpm": 152,
+      "max_bpm": 171,
+      "seconds": 38,
+      "percent": 32
+    },
+    {
+      "zone": 5,
+      "min_bpm": 171,
+      "max_bpm": null,
+      "seconds": 17,
+      "percent": 14
+    }
+  ],
+  "power_zones": [
+    {
+      "zone": 1,
+      "min_watts": 0,
+      "max_watts": 138,
+      "seconds": 0,
+      "percent": 0
+    },
+    {
+      "zone": 2,
+      "min_watts": 138,
+      "max_watts": 188,
+      "seconds": 48,
+      "percent": 40
+    },
+    {
+      "zone": 3,
+      "min_watts": 188,
+      "max_watts": 225,
+      "seconds": 42,
+      "percent": 35
+    },
+    {
+      "zone": 4,
+      "min_watts": 225,
+      "max_watts": 263,
+      "seconds": 29,
+      "percent": 24
+    },
+    {
+      "zone": 5,
+      "min_watts": 263,
+      "max_watts": 300,
+      "seconds": 0,
+      "percent": 0
+    },
+    {
+      "zone": 6,
+      "min_watts": 300,
+      "max_watts": 375,
+      "seconds": 0,
+      "percent": 0
+    },
+    {
+      "zone": 7,
+      "min_watts": 375,
+      "max_watts": null,
+      "seconds": 0,
+      "percent": 0
+    }
+  ],
+  "best_efforts": [
+    {
+      "id": 9201,
+      "key": "10k",
+      "kind": "distance",
+      "meters": 10000,
+      "elapsed_seconds": 1500.0,
+      "average_power": null,
+      "rank": 1,
+      "removed": false,
+      "start_s": 5,
+      "end_s": 60
+    },
+    {
+      "id": 9203,
+      "key": "20k",
+      "kind": "distance",
+      "meters": 20000,
+      "elapsed_seconds": 3000.0,
+      "average_power": null,
+      "rank": null,
+      "removed": true,
+      "start_s": 2,
+      "end_s": 90
+    },
+    {
+      "id": 9202,
+      "key": "power_5m",
+      "kind": "power",
+      "meters": null,
+      "elapsed_seconds": 300.0,
+      "average_power": 210.0,
+      "rank": 2,
+      "removed": false,
+      "start_s": null,
+      "end_s": null
+    }
+  ],
+  "segment_efforts": [
+    {
+      "id": 9301,
+      "segment_id": 9101,
+      "name": "Montée test",
+      "elapsed_seconds": 90.0,
+      "rank": 1,
+      "private": false,
+      "start_s": 10,
+      "end_s": 50
+    }
+  ],
+  "track": {
+    "type": "LineString",
+    "coordinates": [
+      [
+        2.35,
+        48.85
+      ],
+      [
+        2.35595,
+        48.85357
+      ]
+    ]
+  }
+}

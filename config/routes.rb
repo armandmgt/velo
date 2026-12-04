@@ -42,9 +42,11 @@ Rails.application.routes.draw do
   resources :passwords, param: :token
 
   resource :activity_feeds
+  resource :notifications, only: :show
   resource :forme, only: :show
   resources :activities do
     resources :segments, only: %i[ new create ]
+    resource :streams, only: :show, module: :activities
   end
   resources :gears do
     member do

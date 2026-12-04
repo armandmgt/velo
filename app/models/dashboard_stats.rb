@@ -1,7 +1,9 @@
-# Computes the home dashboard datasets: four period views
-# (Semaine / Mois / Année / Tout), each with a hero total, a trend delta,
-# an "active buckets" streak count, and a normalized bar chart that
-# re-buckets to match the selected period. Backs ActivityFeedsController#index.
+# Computes the home dashboard datasets: four periods (week / month / year /
+# all), each with its totals in SI units, a trend delta, an "active buckets"
+# count and the distance of each bucket, re-bucketed to match the period
+# (Europe/Paris, Monday-start weeks). Backs ActivityFeedsController#index for
+# the web and the native app alike: labels, rounding and bar heights are the
+# page's own formatting (ActivityFeedsHelper#period_view).
 class DashboardStats
   ZONE = "Europe/Paris".freeze
 
@@ -34,13 +36,8 @@ class DashboardStats
     starts = (0..11).map { |i| @now.beginning_of_week - (11 - i).weeks }
     buckets = starts.map { |s| bucket(s, s + 1.week) }
     period(
-      key: "week", tab: "Semaine",
-      hero_label: "Distance · cette semaine",
-      hero: buckets.last, buckets: buckets,
-      active_count: active_buckets(buckets), active_label: "semaines actives",
-      delta_pct: delta_to_date(starts.last, 1.week),
-      chart_label: "12 dernières semaines",
-      range_start: "il y a 12 sem.", range_end: "cette sem."
+      key: "week", hero: buckets.last, buckets: buckets, starts: starts,
+      active_count: active_buckets(buckets), delta_pct: delta_to_date(starts.last, 1.week)
     )
   end
 
@@ -48,13 +45,8 @@ class DashboardStats
     starts = (0..11).map { |i| @now.beginning_of_month - (11 - i).months }
     buckets = starts.map { |s| bucket(s, s + 1.month) }
     period(
-      key: "month", tab: "Mois",
-      hero_label: "Distance · ce mois-ci",
-      hero: buckets.last, buckets: buckets,
-      active_count: active_buckets(buckets), active_label: "mois actifs",
-      delta_pct: delta_to_date(starts.last, 1.month),
-      chart_label: "12 derniers mois",
-      range_start: "il y a 12 mois", range_end: "ce mois"
+      key: "month", hero: buckets.last, buckets: buckets, starts: starts,
+      active_count: active_buckets(buckets), delta_pct: delta_to_date(starts.last, 1.month)
     )
   end
 
@@ -62,37 +54,22 @@ class DashboardStats
     starts = (0..4).map { |i| @now.beginning_of_year - (4 - i).years }
     buckets = starts.map { |s| bucket(s, s + 1.year) }
     period(
-      key: "year", tab: "Année",
-      hero_label: "Distance · cette année",
-      hero: buckets.last, buckets: buckets,
-      active_count: active_buckets(buckets), active_label: "années actives",
-      delta_pct: delta_to_date(starts.last, 1.year),
-      chart_label: "5 dernières années",
-      range_start: starts.first.year.to_s, range_end: @now.year.to_s
+      key: "year", hero: buckets.last, buckets: buckets, starts: starts,
+      active_count: active_buckets(buckets), delta_pct: delta_to_date(starts.last, 1.year)
     )
   end
 
   def all_period
     years = (first_year..@now.year).to_a
-    buckets = years.map do |year|
-      start = @now.beginning_of_year - (@now.year - year).years
-      bucket(start, start + 1.year)
-    end
+    starts = years.map { |year| @now.beginning_of_year - (@now.year - year).years }
+    buckets = starts.map { |start| bucket(start, start + 1.year) }
     hero = {
       distance:  @rows.sum(&:distance),
       seconds:   @rows.sum(&:seconds),
       elevation: @rows.sum(&:elevation),
       count:     @rows.size
     }
-    period(
-      key: "all", tab: "Tout",
-      hero_label: "Distance · depuis le début",
-      hero: hero, buckets: buckets,
-      active_count: @rows.size, active_label: "sorties au total",
-      delta_pct: nil,
-      chart_label: "par année",
-      range_start: years.first.to_s, range_end: years.last.to_s
-    )
+    period(key: "all", hero: hero, buckets: buckets, starts: starts, active_count: @rows.size, delta_pct: nil)
   end
 
   def first_year
@@ -126,41 +103,18 @@ class DashboardStats
     (((current - previous) / previous) * 100).round
   end
 
-  def period(key:, tab:, hero_label:, hero:, buckets:, active_count:, active_label:, delta_pct:, chart_label:, range_start:, range_end:)
+  # One period in SI units: the totals of the hero bucket, how many buckets had
+  # activity, and each bucket's distance under its start date.
+  def period(key:, hero:, buckets:, starts:, active_count:, delta_pct:)
     {
       key: key,
-      tab: tab,
-      hero_label: hero_label,
-      distance_km: (hero[:distance] / 1000.0).round,
+      distance: hero[:distance].to_f,
+      moving_time: hero[:seconds],
+      elevation_gain: hero[:elevation].to_f,
       count: hero[:count],
-      time_seconds: hero[:seconds],
-      elevation: hero[:elevation].round,
+      buckets: starts.zip(buckets).map { |start, b| { start: start.to_date.iso8601, distance: b[:distance].to_f } },
       delta_pct: delta_pct,
-      active_count: active_count,
-      total_buckets: buckets.size,
-      active_label: active_label,
-      bars: bars(buckets),
-      chart_label: chart_label,
-      range_start: range_start,
-      range_end: range_end
+      active_count: active_count
     }
-  end
-
-  # Normalize bucket distances to bar heights (percent of the tallest bar).
-  # The last bucket is the "current" one and gets the accent color; empty
-  # buckets render as a short neutral stub.
-  def bars(buckets)
-    max = buckets.map { |b| b[:distance] }.max.to_f
-    max = 1.0 if max <= 0
-    last = buckets.size - 1
-
-    buckets.each_with_index.map do |b, i|
-      if b[:distance] <= 0
-        { height: 0, state: "empty" }
-      else
-        { height: [ (b[:distance] / max * 100).round, 6 ].max,
-          state: i == last ? "current" : "active" }
-      end
-    end
   end
 end

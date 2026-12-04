@@ -1,5 +1,5 @@
 <%# locals: (activities:, components: Current.user.overdue_gear_components) %>
-<% count = activities.size + components.size %>
+<% count = Current.user.notification_counts.values.sum %>
 
 <div
   id="navbar_name_prompts"

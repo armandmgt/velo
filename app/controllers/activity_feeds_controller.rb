@@ -11,6 +11,18 @@ class ActivityFeedsController < ApplicationController
     @running_records  = personal_records(base, running_sports)
 
     @recent_activities = base.order(start_time: :desc).limit(4)
+
+    respond_to do |format|
+      format.html
+      format.json do
+        @awaiting_name = base.awaiting_name.order(start_time: :desc)
+        @overdue_components = Current.user.overdue_gear_components
+        # The ETag is the rendered body's digest, so the Jbuilder view renders once
+        # and the string goes out as is.
+        body = render_to_string(formats: :json)
+        render body: body, content_type: Mime[:json] if stale?(etag: body)
+      end
+    end
   end
 
   private

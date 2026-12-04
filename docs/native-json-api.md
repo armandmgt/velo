@@ -98,3 +98,37 @@ end
 committing. The iOS and Android decoder tests read the same files, so golden
 output must be deterministic: use fixtures (stable ids), `golden_clock`, and no
 random or wall-clock values.
+
+## Endpoints
+
+### `GET /activities/:id.json`
+
+The light detail document: the summary fields (`id`, `name`, `sport`,
+`start_time`, `distance`, `moving_time`, …), `description`, `visibility`,
+`share_url` (null unless shareable), `gear`, `effort_score` (`value`, `band`,
+`source`), `heart_rate_zones` and `power_zones` (null without data or without a
+max HR / FTP), `best_efforts` (with `removed`), `segment_efforts`, and `track`,
+a GeoJSON LineString simplified to about 10 m (null without GPS). Efforts carry
+their range as `start_s` / `end_s`, elapsed seconds since the activity's start,
+which line up with `elapsed_s` in the streams. Only the owner reads it, so the
+track is never trimmed by map privacy. Sends an ETag covering the activity, its
+user, gear and efforts.
+
+### `GET /activities/:id/streams.json`
+
+Aligned, downsampled series: `elapsed_s`, `distance` (m), `coordinate`
+(`[lng, lat]` or null), `altitude`, `speed`, `cadence`, `power`, `heart_rate`.
+One uniform stride caps them at 1,000 points; index `i` of every array is the
+same moment. Values the activity lacks are null.
+
+### Dashboard: `GET /.json`, `GET /notifications.json`
+
+`ActivityFeedsController#index` answers `periods[]` (`week` / `month` / `year` /
+`all`: `distance`, `moving_time`, `elevation_gain`, `count`, `delta_pct`,
+`active_count`, `buckets: [{ start, distance }]` in today's Europe/Paris,
+Monday-start bucketing), `awaiting_name[]`, `overdue_components[]`, `records`
+(`cycling` / `running`, `null` when empty) and `recent[]` (the
+`activities/_activity_summary` partial). The app computes bar heights and every
+label. `GET /notifications.json` answers `{ awaiting_name, components_overdue }`,
+from `User#notification_counts`, which the web bell uses too. Overdue means past
+the service interval, never `warning`. Both send ETags and answer 304 on a repeat.

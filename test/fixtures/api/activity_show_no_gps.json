@@ -1,0 +1,68 @@
+{
+  "id": 9002,
+  "name": "Sortie 9002",
+  "sport": "bike",
+  "sport_category": "cycling",
+  "start_time": "2026-01-10T09:00:00+01:00",
+  "end_time": "2026-01-10T09:01:00+01:00",
+  "location": "Paris",
+  "distance": 5000.0,
+  "moving_time": 60,
+  "elapsed_time": 60,
+  "total_elevation_gain": 120.0,
+  "avg_speed": 83.333,
+  "max_speed": 12.5,
+  "avg_heart_rate": 150,
+  "max_heart_rate": 179,
+  "avg_power": 198,
+  "normalized_power": null,
+  "max_power": 245,
+  "avg_cadence": 85,
+  "description": null,
+  "visibility": "private",
+  "map_hidden": false,
+  "share_url": null,
+  "gear": null,
+  "effort_score": null,
+  "heart_rate_zones": [
+    {
+      "zone": 1,
+      "min_bpm": 0,
+      "max_bpm": 114,
+      "seconds": 0,
+      "percent": 0
+    },
+    {
+      "zone": 2,
+      "min_bpm": 114,
+      "max_bpm": 133,
+      "seconds": 13,
+      "percent": 22
+    },
+    {
+      "zone": 3,
+      "min_bpm": 133,
+      "max_bpm": 152,
+      "seconds": 19,
+      "percent": 32
+    },
+    {
+      "zone": 4,
+      "min_bpm": 152,
+      "max_bpm": 171,
+      "seconds": 19,
+      "percent": 32
+    },
+    {
+      "zone": 5,
+      "min_bpm": 171,
+      "max_bpm": null,
+      "seconds": 8,
+      "percent": 14
+    }
+  ],
+  "power_zones": null,
+  "best_efforts": [],
+  "segment_efforts": [],
+  "track": null
+}

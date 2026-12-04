@@ -71,6 +71,21 @@ class Activity < ApplicationRecord
     }.to_json
   end
 
+  # Douglas-Peucker tolerance (degrees, ~10 m) for the track sent to native.
+  TRACK_SIMPLIFY_TOLERANCE = 0.0001
+
+  # GeoJSON LineString of the path simplified in SQL, coordinates to 6 decimals.
+  def simplified_track_geojson
+    self.class.where(id:).pick(Arel.sql("ST_AsGeoJSON(ST_Simplify(path, #{TRACK_SIMPLIFY_TOLERANCE}), 6)"))
+  end
+
+  # Seconds since the start of the activity at each located point, in track
+  # order — what a best or segment effort's start/end index refers to.
+  def located_elapsed_seconds
+    activity_data_points.where.not(location: nil).order(:recorded_at, :id).pluck(:recorded_at)
+                        .map { |recorded_at| (recorded_at - start_time).round }
+  end
+
   def active_time_duration
     ActiveSupport::Duration.parse(active_time)
   end
