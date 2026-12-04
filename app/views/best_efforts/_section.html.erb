@@ -34,10 +34,12 @@
             <% end %>
           </button>
           <% if effort.removed? %>
-            <%= button_to "Rétablir", best_effort_removal_path(effort), method: :delete,
+            <%= button_to "Rétablir", best_effort_path(effort), method: :patch,
+                          params: { best_effort: { removed: false } },
                           class: "btn btn-ghost btn-xs" %>
           <% else %>
-            <%= button_to "Retirer", best_effort_removal_path(effort),
+            <%= button_to "Retirer", best_effort_path(effort), method: :patch,
+                          params: { best_effort: { removed: true } },
                           class: "btn btn-ghost btn-xs",
                           title: "Retirer cet effort (erreur GPS) de vos records",
                           data: { turbo_confirm: "Retirer cet effort de vos records ?" } %>
