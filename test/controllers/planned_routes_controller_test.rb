@@ -346,7 +346,7 @@ class PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
-  test "preview returns geojson, coordinates and elevation samples" do
+  test "preview returns coordinates and elevation samples" do
     stub_brouter_success
 
     post preview_planned_routes_url,
@@ -355,7 +355,7 @@ class PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     body = JSON.parse(@response.body)
-    assert_equal "LineString", body.dig("geojson", "geometry", "type")
+    assert_nil body["geojson"]
     assert_equal 1234, body["distance_meters"]
     assert_equal 42, body["elevation_gain_meters"]
     assert_equal 2, body["elevation_samples"].length
@@ -398,7 +398,7 @@ class PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
          headers: { "Accept" => "application/json" }
 
     assert_response :unprocessable_content
-    assert_equal "invalid_input", JSON.parse(@response.body)["error"]
+    assert_equal "invalid_input", JSON.parse(@response.body).dig("error", "code")
   end
 
   test "preview rejects non-numeric coordinates" do
@@ -407,7 +407,7 @@ class PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
          headers: { "Content-Type" => "application/json", "Accept" => "application/json" }
 
     assert_response :unprocessable_content
-    assert_equal "invalid_input", JSON.parse(@response.body)["error"]
+    assert_equal "invalid_input", JSON.parse(@response.body).dig("error", "code")
   end
 
   test "preview rejects more waypoints than the cap without calling BRouter" do
@@ -420,7 +420,7 @@ class PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
 
     # A 502 here would mean the request reached the raising stub.
     assert_response :unprocessable_content
-    assert_equal "too_many_waypoints", JSON.parse(@response.body)["error"]
+    assert_equal "too_many_waypoints", JSON.parse(@response.body).dig("error", "code")
   end
 
   # --- import_gpx ------------------------------------------------------------
@@ -487,7 +487,7 @@ class PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
     post import_gpx_planned_routes_url, headers: { "Accept" => "application/json" }
 
     assert_response :unprocessable_content
-    assert_equal "gpx_missing", JSON.parse(@response.body)["error"]
+    assert_equal "gpx_missing", JSON.parse(@response.body).dig("error", "code")
   end
 
   # A plain string used to reach `.read` and raise NoMethodError as a 500.
@@ -497,7 +497,7 @@ class PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
          headers: { "Accept" => "application/json" }
 
     assert_response :unprocessable_content
-    assert_equal "gpx_missing", JSON.parse(@response.body)["error"]
+    assert_equal "gpx_missing", JSON.parse(@response.body).dig("error", "code")
   end
 
   test "import_gpx rejects a file that is not a gpx" do
@@ -506,7 +506,7 @@ class PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
          headers: { "Accept" => "application/json" }
 
     assert_response :unprocessable_content
-    assert_equal "gpx_invalid_type", JSON.parse(@response.body)["error"]
+    assert_equal "gpx_invalid_type", JSON.parse(@response.body).dig("error", "code")
   end
 
   test "import_gpx rejects an oversized file" do
@@ -521,7 +521,7 @@ class PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
          headers: { "Accept" => "application/json" }
 
     assert_response :content_too_large
-    assert_equal "gpx_too_large", JSON.parse(@response.body)["error"]
+    assert_equal "gpx_too_large", JSON.parse(@response.body).dig("error", "code")
   end
 
   test "import_gpx rejects an unreadable file" do
@@ -530,7 +530,7 @@ class PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
          headers: { "Accept" => "application/json" }
 
     assert_response :unprocessable_content
-    assert_equal "gpx_unreadable", JSON.parse(@response.body)["error"]
+    assert_equal "gpx_unreadable", JSON.parse(@response.body).dig("error", "code")
   end
 
   test "import_gpx rejects a gpx with no usable points" do
@@ -539,7 +539,7 @@ class PlannedRoutesControllerTest < ActionDispatch::IntegrationTest
          headers: { "Accept" => "application/json" }
 
     assert_response :unprocessable_content
-    assert_equal "gpx_no_points", JSON.parse(@response.body)["error"]
+    assert_equal "gpx_no_points", JSON.parse(@response.body).dig("error", "code")
   end
 
   test "import_gpx requires authentication" do

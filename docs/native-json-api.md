@@ -65,9 +65,10 @@ One envelope, rendered with `render_json_error(code, status:, fields: nil)`:
 | 426 | `upgrade_required` |
 | 502 | `routing_failed` |
 
-The planner's `{ "error": "code" }` and `activities#create`'s `{ "errors": [...] }`
-predate the envelope. The planner moves to it in #79. `activities#create` keeps
-its shape until `MINIMUM_NATIVE_BUILD` is past the builds that read it.
+The route planner (`preview`, `create`, `update`, `import_gpx`) uses the
+envelope, with the domain codes `invalid_input`, `too_many_waypoints`,
+`no_route` and `gpx_*`. `activities#create`'s `{ "errors": [...] }` predates it
+and keeps its shape until `MINIMUM_NATIVE_BUILD` is past the builds that read it.
 
 ## No redirects
 
