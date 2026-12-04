@@ -22,7 +22,7 @@
         <% end %>
       </h2>
       <div class="flex w-full sm:w-[340px]">
-        <% @periods.each_with_index do |period, i| %>
+        <% dashboard_periods(@periods).each_with_index do |period, i| %>
           <button type="button"
                   data-dashboard-tabs-target="tab"
                   data-period="<%= period[:key] %>"
@@ -35,7 +35,7 @@
     </div>
 
     <%# One hero + secondary strip per period; the controller shows the active one %>
-    <% @periods.each do |period| %>
+    <% dashboard_periods(@periods).each do |period| %>
       <%= render "period_panel", period: period %>
     <% end %>
 
