@@ -20,6 +20,15 @@ class DashboardStats
     [ week_period, month_period, year_period, all_period ]
   end
 
+  # The same four periods in SI units for the native app (`GET /.json`): raw
+  # totals and the buckets' start dates, no labels or bar heights. Bucketing
+  # keeps today's Europe/Paris, Monday-start rules.
+  def native_periods
+    periods.map do |period|
+      period[:native].merge(delta_pct: period[:delta_pct], active_count: period[:active_count])
+    end
+  end
+
   def self.parse_seconds(iso8601_string)
     return 0 if iso8601_string.blank?
 
@@ -39,7 +48,7 @@ class DashboardStats
       hero: buckets.last, buckets: buckets,
       active_count: active_buckets(buckets), active_label: "semaines actives",
       delta_pct: delta_to_date(starts.last, 1.week),
-      chart_label: "12 dernières semaines",
+      chart_label: "12 dernières semaines", starts: starts,
       range_start: "il y a 12 sem.", range_end: "cette sem."
     )
   end
@@ -53,7 +62,7 @@ class DashboardStats
       hero: buckets.last, buckets: buckets,
       active_count: active_buckets(buckets), active_label: "mois actifs",
       delta_pct: delta_to_date(starts.last, 1.month),
-      chart_label: "12 derniers mois",
+      chart_label: "12 derniers mois", starts: starts,
       range_start: "il y a 12 mois", range_end: "ce mois"
     )
   end
@@ -67,17 +76,15 @@ class DashboardStats
       hero: buckets.last, buckets: buckets,
       active_count: active_buckets(buckets), active_label: "années actives",
       delta_pct: delta_to_date(starts.last, 1.year),
-      chart_label: "5 dernières années",
+      chart_label: "5 dernières années", starts: starts,
       range_start: starts.first.year.to_s, range_end: @now.year.to_s
     )
   end
 
   def all_period
     years = (first_year..@now.year).to_a
-    buckets = years.map do |year|
-      start = @now.beginning_of_year - (@now.year - year).years
-      bucket(start, start + 1.year)
-    end
+    starts = years.map { |year| @now.beginning_of_year - (@now.year - year).years }
+    buckets = starts.map { |start| bucket(start, start + 1.year) }
     hero = {
       distance:  @rows.sum(&:distance),
       seconds:   @rows.sum(&:seconds),
@@ -90,7 +97,7 @@ class DashboardStats
       hero: hero, buckets: buckets,
       active_count: @rows.size, active_label: "sorties au total",
       delta_pct: nil,
-      chart_label: "par année",
+      chart_label: "par année", starts: starts,
       range_start: years.first.to_s, range_end: years.last.to_s
     )
   end
@@ -126,7 +133,7 @@ class DashboardStats
     (((current - previous) / previous) * 100).round
   end
 
-  def period(key:, tab:, hero_label:, hero:, buckets:, active_count:, active_label:, delta_pct:, chart_label:, range_start:, range_end:)
+  def period(key:, tab:, hero_label:, hero:, buckets:, active_count:, active_label:, delta_pct:, chart_label:, starts:, range_start:, range_end:)
     {
       key: key,
       tab: tab,
@@ -142,7 +149,15 @@ class DashboardStats
       bars: bars(buckets),
       chart_label: chart_label,
       range_start: range_start,
-      range_end: range_end
+      range_end: range_end,
+      native: {
+        key: key,
+        distance: hero[:distance].to_f,
+        moving_time: hero[:seconds],
+        elevation_gain: hero[:elevation].to_f,
+        count: hero[:count],
+        buckets: starts.zip(buckets).map { |start, b| { start: start.to_date.iso8601, distance: b[:distance].to_f } }
+      }
     }
   end
 
