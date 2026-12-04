@@ -118,4 +118,21 @@ class BestEffortTest < ActiveSupport::TestCase
 
     assert_equal 1, five_min_power(power_ride(250, on: Time.utc(2026, 2, 1))).rank
   end
+
+  test "the removed flag stamps removed_at once and clears it" do
+    effort = activities(:two).best_efforts.create!(distance: "5k", elapsed_seconds: 1_500,
+                                                   start_index: 0, end_index: 1, rank: 1)
+
+    effort.update!(removed: "true")
+    stamped = effort.removed_at
+    assert stamped
+
+    travel 1.minute do
+      effort.update!(removed: true)
+    end
+    assert_equal stamped, effort.reload.removed_at
+
+    effort.update!(removed: "false")
+    assert_nil effort.reload.removed_at
+  end
 end

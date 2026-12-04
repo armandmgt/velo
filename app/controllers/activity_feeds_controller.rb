@@ -18,8 +18,10 @@ class ActivityFeedsController < ApplicationController
         @native_periods = DashboardStats.new(Current.user).native_periods
         @awaiting_name = base.awaiting_name.order(start_time: :desc)
         @overdue_components = Current.user.overdue_gear_components
+        # The ETag is the rendered body's digest, so the Jbuilder view renders once
+        # and the string goes out as is.
         body = render_to_string(formats: :json)
-        render json: body if stale?(etag: body)
+        render body: body, content_type: Mime[:json] if stale?(etag: body)
       end
     end
   end
