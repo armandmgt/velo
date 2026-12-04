@@ -16,7 +16,7 @@ module Velo
     # Common ones are `templates`, `generators`, or `middleware`, for example.
     # `ruby_fit` is a path gem, loaded by Bundler — Zeitwerk must not also try to
     # autoload its tree as application code.
-    config.autoload_lib(ignore: %w[assets tasks templates ruby_fit])
+    config.autoload_lib(ignore: %w[assets tasks templates ruby_fit rubocop])
 
     # Configuration for the application, engines, and railties goes here.
     #

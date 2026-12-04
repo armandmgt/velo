@@ -1,5 +1,11 @@
 {
   "id": 980190962,
+  "name": "Sortie VTT",
+  "description": "Super sortie",
+  "sport": "bike",
   "visibility": "shareable",
+  "map_hidden": false,
+  "gear_id": null,
+  "name_pending": false,
   "share_url": "http://www.example.com/a/eyJfcmFpbHMiOnsiZGF0YSI6OTgwMTkwOTYyLCJwdXIiOiJhY3Rpdml0eS9zaGFyZSJ9fQ--<signature>"
 }
