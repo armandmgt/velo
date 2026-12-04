@@ -11,7 +11,8 @@ class SessionsController < ApplicationController
     response.cache_control[:no_store] = true
     respond_to do |format|
       format.json do
-        render json: {
+        # Predates the Jbuilder rule (docs/native-json-api.md).
+        render json: { # rubocop:disable Velo/RenderJsonBody
           token: Current.session.generate_token_for(:native_api),
           user: { id: Current.user.id, email_address: Current.user.email_address }
         }

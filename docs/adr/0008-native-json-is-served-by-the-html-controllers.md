@@ -2,7 +2,7 @@
 
 The native screens from [ADR 0006](0006-core-screens-are-native.md) read and write
 through `format.json` branches on the same controllers that render the web pages
-(`/activities/:id.json`, `/best_efforts/:id/removal.json`, …), not through an
+(`/activities/:id.json`, `/best_efforts/:id.json`, …), not through an
 `/api/v1` namespace. One controller per resource keeps the web and the apps on the
 same actions, scopes and validations, so a rule changed for the web can't drift
 from the apps. The cost is that auth depends on the request format instead of
