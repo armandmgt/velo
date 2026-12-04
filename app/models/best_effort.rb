@@ -132,6 +132,16 @@ class BestEffort < ApplicationRecord
     removed_at.present?
   end
 
+  # The removal is a flag to clients: the server stamps `removed_at`, and
+  # removing an already-removed effort keeps its original stamp.
+  def removed=(value)
+    if ActiveModel::Type::Boolean.new.cast(value)
+      self.removed_at ||= Time.current
+    else
+      self.removed_at = nil
+    end
+  end
+
   def remove!
     update!(removed_at: Time.current)
   end
