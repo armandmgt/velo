@@ -3,8 +3,8 @@ class NotificationsController < ApplicationController
   def show
     respond_to do |format|
       format.json do
-        counts = Current.user.notification_counts
-        render json: counts if stale?(etag: counts)
+        @counts = Current.user.notification_counts
+        fresh_when etag: @counts
       end
     end
   end

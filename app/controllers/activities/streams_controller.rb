@@ -6,7 +6,7 @@ class Activities::StreamsController < ApplicationController
 
     respond_to do |format|
       format.json do
-        render json: ActivityStreams.new(activity).to_h if stale?(activity)
+        @streams = ActivityStreams.new(activity).to_h if stale?(activity)
       end
     end
   end
