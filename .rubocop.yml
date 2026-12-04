@@ -1,5 +1,7 @@
 # Omakase Ruby styling for Rails
 inherit_gem: { rubocop-rails-omakase: rubocop.yml }
+require:
+  - ./lib/rubocop/cop/velo/render_json_body
 
 # Overwrite or add rules to create your own house style
 #
@@ -8,3 +10,14 @@ inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 #   Enabled: false
 Bundler/OrderedGems:
   Enabled: true
+
+# House cops, under lib/rubocop/cop/velo/.
+Velo/RenderJsonBody:
+  Enabled: true
+  Include:
+    - "app/controllers/**/*.rb"
+  Exclude:
+    # Path configuration for the native shells, not a native-screen body.
+    - "app/controllers/configurations_controller.rb"
+    # Predates the error envelope and Jbuilder; moves to both in #79.
+    - "app/controllers/planned_routes_controller.rb"
