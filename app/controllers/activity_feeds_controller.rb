@@ -15,7 +15,6 @@ class ActivityFeedsController < ApplicationController
     respond_to do |format|
       format.html
       format.json do
-        @native_periods = DashboardStats.new(Current.user).native_periods
         @awaiting_name = base.awaiting_name.order(start_time: :desc)
         @overdue_components = Current.user.overdue_gear_components
         # The ETag is the rendered body's digest, so the Jbuilder view renders once
