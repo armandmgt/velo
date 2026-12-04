@@ -19,5 +19,3 @@ Velo/RenderJsonBody:
   Exclude:
     # Path configuration for the native shells, not a native-screen body.
     - "app/controllers/configurations_controller.rb"
-    # Predates the error envelope and Jbuilder; moves to both in #79.
-    - "app/controllers/planned_routes_controller.rb"
