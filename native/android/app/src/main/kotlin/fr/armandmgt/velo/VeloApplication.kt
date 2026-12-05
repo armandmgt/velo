@@ -21,6 +21,7 @@ import fr.armandmgt.velo.bridge.NavbarButtonsComponent
 import fr.armandmgt.velo.bridge.NotificationCountComponent
 import fr.armandmgt.velo.bridge.RecordingReviewComponent
 import fr.armandmgt.velo.features.activity.DebugActivityDetailRouteDecisionHandler
+import fr.armandmgt.velo.features.activities.ActivitiesListFragment
 import fr.armandmgt.velo.features.web.WebFragment
 import fr.armandmgt.velo.main.FileDownloadRouteDecisionHandler
 import fr.armandmgt.velo.main.SignOutRouteDecisionHandler
@@ -48,15 +49,21 @@ class VeloApplication : Application() {
         // bundled in assets for the first launch / offline starts.
         Hotwire.loadPathConfiguration(
             context = this,
-            location = PathConfiguration.Location(
-                assetFilePath = "json/path-configuration.json",
-                remoteFileUrl = "${BuildConfig.BASE_URL}/configurations/android_v1"
-            )
+            location = if (BuildConfig.NATIVE_ACTIVITIES_LIST) {
+                // Debug-only: the bundled copy that maps /activities to the
+                // native list. The served configuration is left untouched.
+                PathConfiguration.Location(assetFilePath = "json/path-configuration-native-activities.json")
+            } else {
+                PathConfiguration.Location(
+                    assetFilePath = "json/path-configuration.json",
+                    remoteFileUrl = "${BuildConfig.BASE_URL}/configurations/android_v1"
+                )
+            }
         )
 
         // Every URL routes to the web fragment unless a rule says otherwise.
         Hotwire.defaultFragmentDestination = WebFragment::class
-        Hotwire.registerFragmentDestinations(WebFragment::class)
+        Hotwire.registerFragmentDestinations(WebFragment::class, ActivitiesListFragment::class)
 
         // Native counterparts to the web's bridge Stimulus controllers.
         Hotwire.registerBridgeComponents(

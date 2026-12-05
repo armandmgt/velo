@@ -73,6 +73,20 @@ observe `AuthSession.state` and swap their root (`LoginActivity`, `MainActivity`
 `UpdateRequiredActivity` on a 426). Sign-out goes through `signOutLocally()`.
 JVM tests (`MockWebServer`) are in `src/test/.../auth/`.
 
+## Native Activités list
+
+`features/activities/` is the native Activités tab root (Compose): `ActivitiesApi`
+decodes `GET /activities.json` (keyset `page` cursor) through the `AuthSession`
+client, `ActivitiesListModel` owns paging and every refetch trigger (screen
+appears, pull-to-refresh, re-tapping the tab), `ActivityRow` is the reusable
+row, and a row tap hands `/activities/:id` to the tab's Hotwire navigator
+(ADR 0007). `MainActivity` tells it about tab switches through `TabEvents`.
+
+The route is unwired in the served path configuration. To try it in a Debug
+build, install with `./gradlew :app:installDebug -Pvelo.nativeActivities=true`:
+that loads `src/debug/assets/json/path-configuration-native-activities.json`
+(a bundled copy of the config plus the `/activities` rule) instead of the served one.
+
 ## Tests
 
 ```bash
