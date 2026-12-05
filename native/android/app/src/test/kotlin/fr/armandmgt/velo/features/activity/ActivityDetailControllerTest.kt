@@ -232,15 +232,17 @@ class ActivityActionsApiTest {
     }
 
     @Test
-    fun `remove posts and restore deletes the removal`() = runBlocking {
-        server.enqueue(MockResponse().setBody(Golden.read("best_effort_removal_create")))
-        server.enqueue(MockResponse().setBody(Golden.read("best_effort_removal_destroy")))
+    fun `remove and restore patch the best effort`() = runBlocking {
+        server.enqueue(MockResponse().setBody(Golden.read("best_effort_update_removed")))
+        server.enqueue(MockResponse().setBody(Golden.read("best_effort_update_restored")))
         assertTrue(api.removeBestEffort(1) is ApiResult.Ok)
         assertTrue(api.restoreBestEffort(1) is ApiResult.Ok)
         val remove = server.takeRequest()
         val restore = server.takeRequest()
-        assertEquals("POST /best_efforts/1/removal.json", "${remove.method} ${remove.path}")
-        assertEquals("DELETE /best_efforts/1/removal.json", "${restore.method} ${restore.path}")
+        assertEquals("PATCH /best_efforts/1.json", "${remove.method} ${remove.path}")
+        assertEquals("best_effort%5Bremoved%5D=true", remove.body.readUtf8())
+        assertEquals("PATCH /best_efforts/1.json", "${restore.method} ${restore.path}")
+        assertEquals("best_effort%5Bremoved%5D=false", restore.body.readUtf8())
     }
 
     @Test
