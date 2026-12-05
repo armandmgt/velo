@@ -65,6 +65,9 @@ fun ActivityDetailScreen(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     router: ActivityRouter = ActivityRouter {},
+    actions: ActivityDetailActions = ActivityDetailActions.None,
+    confirmation: Confirmation? = null,
+    message: String? = null,
 ) {
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         when (state) {
@@ -74,8 +77,10 @@ fun ActivityDetailScreen(
                 Message("Cette activité est introuvable.", retry = null)
             ActivityDetailState.Failed ->
                 Message("Impossible de charger l'activité.", retry = onRetry)
-            is ActivityDetailState.Loaded -> ActivityDetailContent(state.model, mapSlot, onGearClick, router)
+            is ActivityDetailState.Loaded -> ActivityDetailContent(state.model, mapSlot, onGearClick, router, actions)
         }
+        confirmation?.let { ConfirmDialog(it, actions) }
+        message?.let { ErrorDialog(it, actions) }
     }
 }
 
@@ -97,10 +102,23 @@ private fun ActivityDetailContent(
     mapSlot: MapSlot,
     onGearClick: (GearLine) -> Unit,
     router: ActivityRouter,
+    actions: ActivityDetailActions,
 ) {
     // One selection for the whole screen: scrubbing any chart moves the map marker.
     var selection by remember { mutableStateOf(SelectionState()) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    var selectedEffort by remember { mutableStateOf<String?>(null) }
+    val selectEffort = { effort: EffortRow ->
+        // Tapping the selected row again clears it; a row without a GPS range has nothing to highlight.
+        val range = effort.range
+        if (range != null) {
+            val deselect = selectedEffort == effort.key
+            selectedEffort = if (deselect) null else effort.key
+            selection = selection.copy(rangeS = if (deselect) null else range)
+        }
+    }
+    Column(Modifier.fillMaxSize()) {
+    DetailTopBar(model, actions)
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
         Header(model)
         model.gear?.let { GearRow(it, onGearClick) }
         model.description?.let {
@@ -130,6 +148,8 @@ private fun ActivityDetailContent(
         model.zones.heartRateHint?.let { ZoneHintView(it, router, HR_HINT_TEST_TAG) }
         model.zones.power?.let { ZoneSectionView(it, POWER_ZONES_TEST_TAG) }
         model.zones.powerHint?.let { ZoneHintView(it, router, POWER_HINT_TEST_TAG) }
+        EffortsSections(model.efforts, model.id, selectedEffort, selectEffort, router, actions)
+    }
     }
 }
 

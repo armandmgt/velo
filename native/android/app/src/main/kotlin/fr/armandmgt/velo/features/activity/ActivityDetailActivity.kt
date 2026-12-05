@@ -7,9 +7,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import dev.hotwire.core.config.Hotwire
@@ -17,7 +14,6 @@ import fr.armandmgt.velo.BuildConfig
 import fr.armandmgt.velo.VeloApplication
 import fr.armandmgt.velo.main.MainActivity
 import fr.armandmgt.velo.ui.theme.VeloTheme
-import kotlinx.coroutines.launch
 
 /**
  * The native activity detail (#71): header, metrics, map and elevation profile.
@@ -25,38 +21,51 @@ import kotlinx.coroutines.launch
  * section has landed on both platforms (build sequencing, #39).
  */
 class ActivityDetailActivity : ComponentActivity() {
-    private var state by mutableStateOf<ActivityDetailState>(ActivityDetailState.Loading)
+    private lateinit var controller: ActivityDetailController
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val id = intent.getLongExtra(EXTRA_ACTIVITY_ID, -1L)
+        val client = (application as VeloApplication).authSession.client
+        val api = ActivityApi(client, BuildConfig.BASE_URL)
+        controller = ActivityDetailController(
+            id = id,
+            scope = lifecycleScope,
+            load = api::load,
+            api = HttpActivityActionsApi(client, BuildConfig.BASE_URL),
+            router = ActivityRouter(::openPath),
+            share = ::shareLink,
+            finish = ::finish,
+        )
         setContent {
             VeloTheme {
                 ActivityDetailScreen(
-                    state = state,
+                    state = controller.state,
                     mapSlot = { map, modifier -> MapLibreActivityMap(map, modifier) },
                     onGearClick = ::openGear,
-                    router = { path -> openPath(path) },
-                    onRetry = { load(id) },
+                    router = ActivityRouter(::openPath),
+                    onRetry = { controller.reload() },
+                    actions = controller,
+                    confirmation = controller.confirmation,
+                    message = controller.message,
                     modifier = Modifier.safeDrawingPadding(),
                 )
             }
         }
-        load(id)
+        controller.reload()
     }
 
-    private fun load(id: Long) {
-        state = ActivityDetailState.Loading
-        val api = ActivityApi((application as VeloApplication).authSession.client, BuildConfig.BASE_URL)
-        lifecycleScope.launch {
-            state = when (val result = api.load(id)) {
-                is ActivityLoad.Loaded ->
-                    ActivityDetailState.Loaded(ActivityDetailModel.from(result.document, result.streams))
-                ActivityLoad.NotFound -> ActivityDetailState.NotFound
-                ActivityLoad.Failed -> ActivityDetailState.Failed
-            }
-        }
+    /** Coming back from the edit modal refetches the detail. */
+    override fun onResume() {
+        super.onResume()
+        controller.onResumed()
+    }
+
+    /** The system share sheet with the signed share URL. */
+    private fun shareLink(url: String) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url)
+        startActivity(Intent.createChooser(send, null))
     }
 
     /** The gear page stays a Hotwire page: hand its URL to the tabs' navigator. */

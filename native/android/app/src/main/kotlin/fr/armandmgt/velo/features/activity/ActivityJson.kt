@@ -39,6 +39,12 @@ data class ActivityDocument(
     @SerialName("effort_score") val effortScore: EffortScoreJson? = null,
     @SerialName("heart_rate_zones") val heartRateZones: List<ZoneJson>? = null,
     @SerialName("power_zones") val powerZones: List<ZoneJson>? = null,
+    /** `private`, `shareable` or `public`. */
+    val visibility: String = "private",
+    /** The signed public link; null unless the activity is shareable or public. */
+    @SerialName("share_url") val shareUrl: String? = null,
+    @SerialName("best_efforts") val bestEfforts: List<BestEffortJson> = emptyList(),
+    @SerialName("segment_efforts") val segmentEfforts: List<SegmentEffortJson> = emptyList(),
 ) {
     companion object {
         fun decode(body: String): ActivityDocument = ApiJson.decodeFromString(body)
@@ -62,6 +68,34 @@ data class ZoneJson(
     @SerialName("max_watts") val maxWatts: Int? = null,
     val seconds: Int = 0,
     val percent: Double = 0.0,
+)
+
+/** A best effort. `start_s` / `end_s` (elapsed seconds) are null when the effort has no GPS range. */
+@Serializable
+data class BestEffortJson(
+    val id: Long,
+    val key: String,
+    /** `distance` or `power`. */
+    val kind: String,
+    val meters: Double? = null,
+    @SerialName("elapsed_seconds") val elapsedSeconds: Double,
+    @SerialName("average_power") val averagePower: Double? = null,
+    val rank: Int? = null,
+    val removed: Boolean = false,
+    @SerialName("start_s") val startS: Int? = null,
+    @SerialName("end_s") val endS: Int? = null,
+)
+
+@Serializable
+data class SegmentEffortJson(
+    val id: Long,
+    @SerialName("segment_id") val segmentId: Long,
+    val name: String,
+    @SerialName("elapsed_seconds") val elapsedSeconds: Double,
+    val rank: Int? = null,
+    @SerialName("private") val isPrivate: Boolean = false,
+    @SerialName("start_s") val startS: Int? = null,
+    @SerialName("end_s") val endS: Int? = null,
 )
 
 /** A GeoJSON LineString: `[lng, lat]` pairs. */

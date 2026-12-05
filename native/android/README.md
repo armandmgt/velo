@@ -108,6 +108,16 @@ adb shell run-as fr.armandmgt.velo touch files/native_dashboard   # on
 adb shell run-as fr.armandmgt.velo rm files/native_dashboard      # off
 ```
 
+## Native activity detail actions
+
+`features/activity/ActivityDetailController` is the detail's screen model: it owns the loaded
+state and every action. `ActivityActionsApi` makes the writes (`PATCH` visibility,
+`DELETE`, `POST`/`DELETE /best_efforts/:id/removal`); a failed call leaves the state alone and
+shows the envelope's `message`. Retirer / Rétablir and Supprimer are native confirms. Share
+opens the Android Sharesheet (only with a `share_url`); Modifier pushes the Hotwire
+`/activities/:id/edit` modal and the next `onResume` refetches; "Classement" and
+"Créer un segment" push Hotwire pages. Tapping an effort highlights its `start_s`..`end_s` on the map.
+
 ## Tests
 
 ```bash
