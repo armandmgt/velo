@@ -3,7 +3,7 @@
 # only on this pair; change both together and re-record (`mise run test:record`).
 [env]
 VELO_SIM_DEVICE = "iPhone 17"
-VELO_SIM_OS = "26.0"
+VELO_SIM_OS = "27.0"
 
 [tasks.test]
 description = "Run every unit test on the pinned simulator; non-zero exit on any failure"

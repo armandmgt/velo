@@ -9,7 +9,7 @@
 set -euo pipefail
 
 device="${VELO_SIM_DEVICE:-iPhone 17}"
-os="${VELO_SIM_OS:-26.0}"
+os="${VELO_SIM_OS:-27.0}"
 
 if [ -n "${VELO_SIM_UDID:-}" ]; then
   echo "Using VELO_SIM_UDID=$VELO_SIM_UDID instead of the pinned $device (iOS $os)." >&2

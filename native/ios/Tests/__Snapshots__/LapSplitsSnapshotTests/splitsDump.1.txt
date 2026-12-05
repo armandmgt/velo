@@ -1,0 +1,16 @@
+▿ 3 elements
+  ▿ LapSplit
+    - distance: 1000.0
+    - elapsed: 300.0
+    - isInProgress: false
+    - ordinal: 1
+  ▿ LapSplit
+    - distance: 1100.0
+    - elapsed: 340.0
+    - isInProgress: false
+    - ordinal: 2
+  ▿ LapSplit
+    - distance: 900.0
+    - elapsed: 260.0
+    - isInProgress: true
+    - ordinal: 3
