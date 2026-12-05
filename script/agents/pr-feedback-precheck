@@ -13,6 +13,9 @@
 set -uo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
+# Removes finished runs' worktrees; it never fails, and keeps to its own time budget.
+"$(dirname "$0")/sweep-automation-worktrees"
+
 AUTOMATION="Address feedback on agent PRs (velo)"
 STALE_MINUTES=180 # an agent silent this long is hung, or died while the Mac slept
 REPO_ROOT="$(dirname "$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir)")"

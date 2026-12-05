@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Removes worktrees that the velo Orca automations created and no run uses anymore.
+# The automation prechecks call it every hour, so leftovers don't pile up.
+#
+# Runs can't clean up after themselves: Orca refuses `orca worktree rm` from a terminal inside the
+# worktree it removes, and the Mac may sleep mid-run anyway.
+#
+# A worktree is removed only when all of these hold:
+#   - Orca created it for an automation on this repo;
+#   - no run is using it: it has no live terminal, or every agent in it has been done for
+#     DONE_MINUTES (its terminals are closed first), and none is unverifiable;
+#   - it is older than MIN_AGE_MINUTES, since another automation may be setting it up right now;
+#   - `git status --porcelain` is empty and HEAD has no commit missing from every remote.
+# It then deletes local `*/auto-*` branches that no worktree has checked out, using `git branch -d`,
+# which refuses anything not fully merged.
+#
+# It never fails the caller: problems are logged to LOG, and the exit status is always 0.
+# --dry-run only prints what it would remove or delete.
+set -uo pipefail
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+MIN_AGE_MINUTES=180
+DONE_MINUTES=60   # an agent whose turn ended this long ago has finished its run
+BUDGET_SECONDS=90 # don't start another removal after this, to stay within the precheck timeout
+STATE_DIR="$HOME/.cache/velo-agents"
+LOG="$STATE_DIR/sweep.log"
+LOCK="$STATE_DIR/sweep.lock"
+REPO_ROOT="$(dirname "$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir)")"
+DRY_RUN=false
+[ "${1:-}" = --dry-run ] && DRY_RUN=true
+
+mkdir -p "$STATE_DIR"
+if $DRY_RUN; then exec 3>&1; else exec 3>>"$LOG"; fi
+log() { echo "$(date '+%F %T') $*" >&3; }
+
+# A previous sweep may still be running; a lock older than 30 min is stale.
+if [ -d "$LOCK" ] && [ -n "$(find "$LOCK" -maxdepth 0 -mmin +30)" ]; then
+  rmdir "$LOCK" 2>/dev/null
+fi
+mkdir "$LOCK" 2>/dev/null || exit 0
+trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+
+repo_id=$(orca repo list --json 2>/dev/null |
+  jq -r --arg path "$REPO_ROOT" '.result.repos[]? | select(.path == $path) | .id' | head -n1)
+if [ -z "$repo_id" ]; then
+  log "skip: no Orca repo at $REPO_ROOT"
+  exit 0
+fi
+
+cutoff_ms=$((($(date +%s) - MIN_AGE_MINUTES * 60) * 1000))
+done_cutoff_ms=$((($(date +%s) - DONE_MINUTES * 60) * 1000))
+candidates=$(orca worktree ps --json 2>/dev/null | jq -r --arg repo "$repo_id" \
+  --argjson cutoff "$cutoff_ms" --argjson done_cutoff "$done_cutoff_ms" '
+  .result.worktrees[]?
+  | select(.repoId == $repo and .automationCreated == true and (.isMainWorktree | not))
+  | select(.unverifiableTerminalCount == 0 and .createdAt < $cutoff)
+  | select(.liveTerminalCount == 0
+      or ((.agents | length) > 0
+          and all(.agents[]; .state == "done" and (.stateStartedAt // .updatedAt) < $done_cutoff)))
+  | [.worktreeId, .path, .liveTerminalCount] | @tsv') || {
+  log "skip: orca worktree ps failed"
+  exit 0
+}
+
+start=$SECONDS
+while IFS=$'\t' read -r id path live; do
+  [ -n "$id" ] || continue
+  if [ $((SECONDS - start)) -ge "$BUDGET_SECONDS" ]; then
+    log "budget spent; the rest waits for the next sweep"
+    break
+  fi
+  if [ -d "$path" ]; then
+    if [ -n "$(git -C "$path" status --porcelain 2>&1 </dev/null)" ]; then
+      log "keep $path: uncommitted changes"
+      continue
+    fi
+    if [ -n "$(git -C "$path" rev-list -n1 HEAD --not --remotes 2>&1 </dev/null)" ]; then
+      log "keep $path: commits not on any remote"
+      continue
+    fi
+  fi
+  if $DRY_RUN; then
+    log "would remove $path"
+    continue
+  fi
+  if [ "$live" -gt 0 ] && ! orca terminal close --worktree "id:$id" --all --json </dev/null >/dev/null 2>&1; then
+    log "failed to close terminals of $path"
+    continue
+  fi
+  if orca worktree rm --worktree "id:$id" --json </dev/null >/dev/null 2>&1; then
+    log "removed $path"
+  else
+    log "failed to remove $path"
+  fi
+done <<<"$candidates"
+
+checked_out=$(git -C "$REPO_ROOT" worktree list --porcelain | sed -n 's|^branch refs/heads/||p')
+git -C "$REPO_ROOT" for-each-ref --format='%(refname:short)' 'refs/heads/*/auto-*' |
+  while read -r branch; do
+    grep -qxF "$branch" <<<"$checked_out" && continue
+    if $DRY_RUN; then
+      git -C "$REPO_ROOT" merge-base --is-ancestor "$branch" HEAD && log "would delete branch $branch"
+    elif git -C "$REPO_ROOT" branch -d "$branch" >/dev/null 2>&1; then
+      log "deleted branch $branch"
+    fi
+  done
+
+exit 0
