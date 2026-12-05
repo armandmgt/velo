@@ -131,6 +131,9 @@ dependencies {
     implementation("androidx.compose.material3:material3:1.5.0-alpha22")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
+    // Vico — the metric chart under the activity map (#72).
+    implementation("com.patrykandpatrick.vico:compose-m3:3.2.3")
+
     // Pure-JVM unit tests (e.g. the GPX encoder's locale-safe formatting, #57).
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.squareup.okhttp3:mockwebserver:5.3.2")
