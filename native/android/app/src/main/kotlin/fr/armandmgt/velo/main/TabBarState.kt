@@ -32,6 +32,8 @@ data class TabBarState(
     /** The selected tab is presenting a modal destination (e.g. a "/new" form). */
     val modalShowing: Boolean = false,
     val keyboardVisible: Boolean = false,
+    /** Sorties à nommer plus entretiens en retard: the count on the Tableau de bord tab. */
+    val dashboardBadge: Int = 0,
 ) {
     /** A recording in progress wins on every tab, so it stays one tap away. */
     val fabMode: FabMode
