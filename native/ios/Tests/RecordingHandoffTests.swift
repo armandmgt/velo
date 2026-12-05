@@ -10,6 +10,7 @@ import Testing
 /// only surfaces as an unrecognized-selector abort at the moment the review
 /// screen asks for the payload.
 @Suite("RecordingHandoff")
+@MainActor
 struct RecordingHandoffTests {
     @Test("a recording with no Tour taps still encodes for the review screen")
     func encodesSessionWithoutLaps() throws {
@@ -62,6 +63,7 @@ struct RecordingHandoffTests {
 /// A stopped recording must be sendable long after Arrêter — after a failed
 /// review page or a process kill — so its handoff is rebuilt from the store.
 @Suite("Unsent recordings")
+@MainActor
 struct UnsentRecordingsTests {
     private let startedAt = Date(timeIntervalSince1970: 1_700_000_000)
 
