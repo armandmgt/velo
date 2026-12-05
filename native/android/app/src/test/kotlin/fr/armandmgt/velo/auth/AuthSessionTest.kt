@@ -189,6 +189,35 @@ class AuthSessionTest {
     }
 
     @Test
+    fun signOutDeletesTheServerSessionThenSignsOutLocally() = runBlocking {
+        store.token = "T1"
+        val signedIn = AuthSession(server.url("/").toString(), store, cookies, build = 1)
+        server.enqueue(MockResponse().setResponseCode(303).setHeader("Location", "/session/new"))
+
+        signedIn.signOut()
+
+        val recorded = server.takeRequest()
+        assertEquals("DELETE", recorded.method)
+        assertEquals("/session", recorded.path)
+        assertEquals("Bearer T1", recorded.getHeader("Authorization"))
+        assertEquals(1, server.requestCount)
+        assertNull(store.token)
+        assertEquals(AuthState.SignedOut, signedIn.state.value)
+    }
+
+    @Test
+    fun signOutStillSignsOutLocallyWhenTheServerIsUnreachable() = runBlocking {
+        store.token = "T1"
+        val signedIn = AuthSession(server.url("/").toString(), store, cookies, build = 1)
+        server.shutdown()
+
+        signedIn.signOut()
+
+        assertNull(store.token)
+        assertEquals(AuthState.SignedOut, signedIn.state.value)
+    }
+
+    @Test
     fun signOutLocallyDeletesTokenAndCookies() {
         store.token = "T1"
         val signedIn = AuthSession(server.url("/").toString(), store, cookies, build = 1)

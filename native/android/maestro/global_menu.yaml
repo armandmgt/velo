@@ -1,0 +1,57 @@
+appId: fr.armandmgt.velo
+name: Global menu ("⋯" on tab roots) and the Tableau de bord badge
+tags:
+  - regression
+---
+# Android half of the app-drawn "⋯" menu (#56). The menu exists on the three tab
+# roots only: it opens a list coded in the app (Profil, Forme, Records, Heatmap,
+# Matériel, Intégrations, Se déconnecter), each item routing its URL through the
+# navigator. Pushed screens and modals do not show it.
+#
+# The "⋯" is matched by its content description ("Menu"). Not yet run against a
+# device: no emulator was available when this was written.
+- launchApp:
+    clearState: true
+    stopApp: true
+
+- extendedWaitUntil:
+    visible: "Connexion"
+    timeout: 15000
+- tapOn: "Se connecter"
+- waitForAnimationToEnd:
+    timeout: 10000
+- assertVisible: "ACTIVITÉS RÉCENTES|Activités récentes"
+
+# Tab root: the menu is there and lists every entry.
+- assertVisible: "Menu"
+- tapOn: "Menu"
+- assertVisible: "Profil"
+- assertVisible: "Forme"
+- assertVisible: "Records"
+- assertVisible: "Heatmap"
+- assertVisible: "Matériel"
+- assertVisible: "Intégrations"
+- assertVisible: "Se déconnecter"
+
+# Records is pushed onto the tab's stack: the Records page shows, and the menu is
+# gone because a pushed screen shows only its own actions.
+- tapOn: "Records"
+- waitForAnimationToEnd:
+    timeout: 10000
+- assertVisible: "Meilleurs efforts|MEILLEURS EFFORTS"
+- assertNotVisible: "Menu"
+
+# Back on the root the menu returns.
+- back
+- waitForAnimationToEnd:
+    timeout: 10000
+- assertVisible: "Menu"
+
+# The menu is absent inside a modal (the new-activity form).
+- tapOn: "Activités"
+- waitForAnimationToEnd:
+    timeout: 10000
+- tapOn: "Nouvelle activité"
+- waitForAnimationToEnd:
+    timeout: 10000
+- assertNotVisible: "Menu"
