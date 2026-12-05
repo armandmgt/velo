@@ -20,6 +20,7 @@ import fr.armandmgt.velo.bridge.AuthenticationComponent
 import fr.armandmgt.velo.bridge.NavbarButtonsComponent
 import fr.armandmgt.velo.bridge.NotificationCountComponent
 import fr.armandmgt.velo.bridge.RecordingReviewComponent
+import fr.armandmgt.velo.features.activity.DebugActivityDetailRouteDecisionHandler
 import fr.armandmgt.velo.features.web.WebFragment
 import fr.armandmgt.velo.main.FileDownloadRouteDecisionHandler
 import fr.armandmgt.velo.main.SignOutRouteDecisionHandler
@@ -71,7 +72,11 @@ class VeloApplication : Application() {
         // diverts file exports (e.g. GPX) to the system DownloadManager instead
         // of a web destination that can't render the attachment, and TabRouting
         // switches to the tab that owns a section before routing there.
+        // Debug builds also get the native activity detail switch (#71).
         Hotwire.registerRouteDecisionHandlers(
+            *listOfNotNull(
+                DebugActivityDetailRouteDecisionHandler(this).takeIf { BuildConfig.DEBUG },
+            ).toTypedArray(),
             SignOutRouteDecisionHandler(),
             FileDownloadRouteDecisionHandler(),
             TabRouteDecisionHandler(),

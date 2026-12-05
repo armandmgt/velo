@@ -104,6 +104,12 @@ class MainActivity : HotwireActivity() {
         }
     }
 
+    /** A native screen asked for a Hotwire page (e.g. the gear page): route it in the current tab. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(EXTRA_ROUTE_URL)?.let { delegate.currentNavigator?.route(it) }
+    }
+
     override fun navigatorConfigurations() = mainTabs.navigatorConfigurations
 
     override fun onNavigatorReady(navigator: Navigator) {
@@ -222,7 +228,8 @@ class MainActivity : HotwireActivity() {
         host.view?.post { host.navigator?.route(url) }
     }
 
-    private companion object {
-        const val DASHBOARD_TAB_INDEX = 0
+    companion object {
+        const val EXTRA_ROUTE_URL = "route_url"
+        private const val DASHBOARD_TAB_INDEX = 0
     }
 }
