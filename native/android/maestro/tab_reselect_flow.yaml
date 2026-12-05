@@ -1,0 +1,44 @@
+appId: fr.armandmgt.velo
+name: Reselecting the shown tab pops it to its root
+tags:
+  - regression
+---
+# Android mirror of native/ios/maestro/tab_reselect_flow.yaml: a detail pushed
+# on the Activités tab, then the Activités bottom-nav item tapped again, must
+# leave the tab on its list.
+- launchApp:
+    clearState: true
+    stopApp: true
+
+- assertVisible: "Se connecter"
+# No hideKeyboard: on Android it falls back to Back, which would finish the root
+# LoginActivity. The dev form is pre-filled.
+- tapOn: "Se connecter"
+- waitForAnimationToEnd:
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "ACTIVITÉS RÉCENTES|Activités récentes"
+    timeout: 20000
+
+- tapOn: "Activités"
+- waitForAnimationToEnd:
+    timeout: 10000
+# Activity cards expose "<date> · <location>" as one string.
+- extendedWaitUntil:
+    visible: ".* · .*"
+    timeout: 12000
+
+- tapOn:
+    text: ".* · .*"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "VITESSE MAX|Vitesse max"
+    timeout: 12000
+
+- tapOn: "Activités"
+- waitForAnimationToEnd:
+    timeout: 10000
+- assertNotVisible: "VITESSE MAX|Vitesse max"
+- assertVisible: ".* · .*"
