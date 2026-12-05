@@ -13,22 +13,27 @@ if [ -z "$AVDS" ]; then
   exit 1
 fi
 
-echo "Available AVDs:"
-i=1
-while IFS= read -r avd; do
-  echo "  $i) $avd"
-  i=$((i + 1))
-done <<< "$AVDS"
+if [ -n "${VELO_AVD:-}" ]; then
+  # Non-interactive (fastlane beta, CI): VELO_AVD names the AVD to boot.
+  AVD="$VELO_AVD"
+else
+  echo "Available AVDs:"
+  i=1
+  while IFS= read -r avd; do
+    echo "  $i) $avd"
+    i=$((i + 1))
+  done <<< "$AVDS"
 
-AVD_COUNT=$(printf '%s\n' "$AVDS" | wc -l | tr -d ' ')
-printf "Select an emulator [1-%s] (default 1): " "$AVD_COUNT"
-read -r SELECTION < /dev/tty
-SELECTION=${SELECTION:-1}
+  AVD_COUNT=$(printf '%s\n' "$AVDS" | wc -l | tr -d ' ')
+  printf "Select an emulator [1-%s] (default 1): " "$AVD_COUNT"
+  read -r SELECTION < /dev/tty
+  SELECTION=${SELECTION:-1}
 
-AVD=$(printf '%s\n' "$AVDS" | sed -n "${SELECTION}p")
-if [ -z "$AVD" ]; then
-  echo "Invalid selection: $SELECTION"
-  exit 1
+  AVD=$(printf '%s\n' "$AVDS" | sed -n "${SELECTION}p")
+  if [ -z "$AVD" ]; then
+    echo "Invalid selection: $SELECTION"
+    exit 1
+  fi
 fi
 
 echo "Starting emulator: $AVD"
@@ -58,7 +63,11 @@ run = "bundle exec fastlane beta"
 description = "Promote the latest closed-testing build to production"
 run = "bundle exec fastlane release"
 
-
 [tasks.test]
-description = "Run the JVM unit tests (Robolectric included)"
+description = "Run every JVM unit test (Robolectric, Roborazzi verify); non-zero exit on any failure or snapshot change"
 run = "./gradlew :app:testDebugUnitTest"
+
+[tasks."test:record"]
+description = "Re-record the Roborazzi snapshots (review and commit the changed PNGs)"
+run = "./gradlew :app:testDebugUnitTest -Proborazzi.record"
+

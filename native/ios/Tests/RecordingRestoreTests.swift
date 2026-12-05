@@ -6,6 +6,7 @@ import Testing
 /// A recording the app was killed during comes back paused, with the totals,
 /// Tours and trace it had, and carries on into the same session.
 @Suite("Recording restore")
+@MainActor
 struct RecordingRestoreTests {
     private let startedAt = Date(timeIntervalSince1970: 1_700_000_000)
 

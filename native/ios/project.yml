@@ -12,6 +12,9 @@ packages:
   MapLibre:
     url: https://github.com/maplibre/maplibre-gl-native-distribution
     from: "6.0.0"
+  SnapshotTesting:
+    url: https://github.com/pointfreeco/swift-snapshot-testing
+    from: "1.18.0"
 
 targets:
   Velo:
@@ -52,6 +55,7 @@ targets:
       - path: Tests
     dependencies:
       - target: Velo
+      - package: SnapshotTesting
     settings:
       base:
         SWIFT_VERSION: "5.0"
