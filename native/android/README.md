@@ -54,9 +54,10 @@ the native shell (the web navbar is hidden for native clients by `native.css`).
 | --- | --- |
 | `app/build.gradle.kts` | App module, deps, dev/prod `BASE_URL` |
 | `…/VeloApplication.kt` | Hotwire config + path-configuration loading |
-| `…/main/MainActivity.kt` | `HotwireActivity` with the single navigator host |
+| `…/main/MainActivity.kt` | `HotwireActivity` with one navigator host per tab |
+| `…/main/AppTabBar.kt`, `TabBarState.kt` | App-owned Compose tab bar and the plain state behind it, the FAB and its badge |
 | `…/features/web/WebFragment.kt` | Default web destination (`hotwire://fragment/web`) |
-| `res/layout/activity_main.xml` | Single `NavigatorHost` |
+| `res/layout/activity_main.xml` | Tab `NavigatorHost`s, the tab bar `ComposeView` and the FAB |
 | `res/xml/network_security_config.xml` | Dev cleartext whitelist |
 | `app/src/main/assets/json/path-configuration.json` | Bundled fallback path config |
 
@@ -71,6 +72,17 @@ re-exchanges once on a 401, and signs out locally on a second one. Activities
 observe `AuthSession.state` and swap their root (`LoginActivity`, `MainActivity`,
 `UpdateRequiredActivity` on a 426). Sign-out goes through `signOutLocally()`.
 JVM tests (`MockWebServer`) are in `src/test/.../auth/`.
+
+## Tests
+
+```bash
+mise run test   # ./gradlew :app:testDebugUnitTest
+```
+
+The tab bar snapshot (`src/test/snapshots/`) is verified with Roborazzi;
+re-record it with `./gradlew :app:testDebugUnitTest -Proborazzi.record`. If
+Kotlin fails with an `InvalidPathException` on accented test names, run Gradle
+under a UTF-8 locale (`LC_ALL=C.UTF-8`).
 
 ## Release to Google Play (closed testing → production)
 
@@ -149,7 +161,7 @@ to `production`.
 
 ## Not yet implemented
 
-Native bridge components (toolbar buttons, notification badge, push) and a
-bottom-tab layout are planned follow-ups. The web side already ships the
+Native bridge components (toolbar buttons, notification badge, push) are
+planned follow-ups. The web side already ships the
 matching Stimulus bridge controllers under
 `app/javascript/controllers/bridge/`.

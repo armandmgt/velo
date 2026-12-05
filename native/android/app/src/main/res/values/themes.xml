@@ -28,19 +28,6 @@
         <item name="appBarLayoutStyle">@style/Velo.AppBar</item>
         <item name="colorSurfaceVariant">@color/brand_base_300</item>
         <item name="colorOnSurfaceVariant">@color/brand_base_content_muted</item>
-        <item name="bottomNavigationStyle">@style/Velo.BottomNav</item>
-    </style>
-
-    <!-- Selected tab reads as the accent (icon + label), over a soft accent pill —
-         mirrors the iOS tab-bar selected tint. -->
-    <style name="Velo.BottomNav" parent="Widget.Material3.BottomNavigationView">
-        <item name="itemActiveIndicatorStyle">@style/Velo.BottomNav.ActiveIndicator</item>
-        <item name="itemIconTint">@color/nav_item_tint</item>
-        <item name="itemTextColor">@color/nav_item_tint</item>
-    </style>
-
-    <style name="Velo.BottomNav.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:color">@color/brand_primary_container</item>
     </style>
 
     <!-- Flat base-100 app bar matching the web `navbar bg-base-100`; no lift tint. -->
