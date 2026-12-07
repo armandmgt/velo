@@ -1,13 +1,16 @@
 import HotwireNative
+import SwiftUI
 import UIKit
 
-/// Two-root scene. The window starts on the unauthenticated `navigator` whose
-/// start location is `/session/new`. When the layout's `sessions/meta`
-/// partial loads it fires the `bridge--authentication` connect message →
-/// `AuthenticationComponent` posts `.didSignIn` → we swap the root to the
-/// tab-bar controller. On the way back (logout), the path-config marks the
-/// `/session/new` rule with `is_after_sign_out_path: true`; intercepting that
-/// proposal swaps the root back.
+/// The window root follows `AuthSession.state`: the tabs when signed in, the
+/// unauthenticated navigator (start location `/session/new`) when signed out,
+/// the update screen on a 426. A stored token opens straight on the tabs.
+/// Without one, the sign-in page's `bridge--authentication` connect message
+/// (`AuthenticationComponent`) exchanges the webview cookie for a token, which
+/// signs in. A still-valid cookie redirects `/session/new` straight there, so
+/// cookie-only installs migrate silently. On logout, the path configuration
+/// marks `/session/new` with `is_after_sign_out_path: true`; intercepting that
+/// proposal signs out locally.
 class SceneDelegate: UIResponder, UIWindowSceneDelegate, NavigatorDelegate {
     var window: UIWindow?
 
@@ -29,16 +32,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, NavigatorDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = unauthenticatedNavigator.rootViewController
+        let auth = AuthSession.shared
+        auth.onStateChange = { [weak self] in self?.show($0) }
+        show(auth.state)
         window?.makeKeyAndVisible()
-        unauthenticatedNavigator.start()
-
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(didSignIn),
-            name: .didSignIn,
-            object: nil
-        )
     }
 
     // MARK: NavigatorDelegate
@@ -59,7 +56,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, NavigatorDelegate {
         let isSignOut = proposal.properties["is_after_sign_out_path"] as? Bool == true
         let fromTabBar = navigator !== unauthenticatedNavigator
         if isSignOut && fromTabBar {
-            didSignOut()
+            Task { await AuthSession.shared.signOutLocally() }
             return .reject
         }
 
@@ -107,18 +104,25 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, NavigatorDelegate {
 
     // MARK: Auth transitions
 
-    @objc private func didSignIn() {
-        guard !(window?.rootViewController is AppTabsController) else { return }
-        let tabs = AppTabsController(navigatorDelegate: self)
-        self.tabs = tabs
-        window?.rootViewController = tabs
-    }
-
-    private func didSignOut() {
-        guard window?.rootViewController !== unauthenticatedNavigator.rootViewController else { return }
-        window?.rootViewController = unauthenticatedNavigator.rootViewController
-        tabs = nil
-        unauthenticatedNavigator.rootViewController.popToRootViewController(animated: false)
-        unauthenticatedNavigator.reload()
+    private func show(_ state: AuthState) {
+        switch state {
+        case .signedIn:
+            guard !(window?.rootViewController is AppTabsController) else { return }
+            let tabs = AppTabsController(navigatorDelegate: self)
+            self.tabs = tabs
+            window?.rootViewController = tabs
+        case .signedOut:
+            tabs = nil
+            window?.rootViewController = unauthenticatedNavigator.rootViewController
+            if unauthenticatedNavigator.rootViewController.viewControllers.isEmpty {
+                unauthenticatedNavigator.start()
+            } else {
+                unauthenticatedNavigator.rootViewController.popToRootViewController(animated: false)
+                unauthenticatedNavigator.reload()
+            }
+        case .updateRequired:
+            tabs = nil
+            window?.rootViewController = UIHostingController(rootView: UpdateRequiredView())
+        }
     }
 }
