@@ -35,7 +35,7 @@ tags:
 - waitForAnimationToEnd:
     timeout: 10000
 - extendedWaitUntil:
-    visible: "VITESSE MAX"
+    visible: "DÉNIVELÉ POSITIF"
     timeout: 12000
 
 # Reselect the tab through the tab bar itself: the detail's back button may also
@@ -46,5 +46,5 @@ tags:
       text: "Tab Bar"
 - waitForAnimationToEnd:
     timeout: 10000
-- assertNotVisible: "VITESSE MAX"
+- assertNotVisible: "DÉNIVELÉ POSITIF"
 - assertVisible: ".* · .*"
