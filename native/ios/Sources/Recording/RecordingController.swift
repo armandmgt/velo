@@ -3,8 +3,7 @@ import Foundation
 
 extension Notification.Name {
     /// Posted whenever the recording becomes active/idle (or pauses/resumes), so
-    /// coarse observers — the tab-bar Record button — can refresh. Mirrors the
-    /// `.didSignIn` NotificationCenter pattern in `SceneDelegate`.
+    /// coarse observers — the tab-bar Record button — can refresh.
     static let recordingStateDidChange = Notification.Name("RecordingStateDidChange")
 
     /// Posted when a recording joins or leaves the unsent ones (Arrêter, a

@@ -40,8 +40,7 @@ final class AppTabsController: UIHostingController<AppTabsView> {
 
     var activeNavigator: Navigator { startedNavigator(for: model.selection) }
 
-    /// A tab's navigator, started on first use (selection or a cross-tab route)
-    /// so its root page sits under whatever gets routed into it.
+    /// A tab's navigator, started the first time the tab shows.
     @discardableResult
     private func startedNavigator(for tab: AppTab) -> Navigator {
         let navigator = navigators[tab]!
@@ -58,9 +57,12 @@ final class AppTabsController: UIHostingController<AppTabsView> {
         }
     }
 
+    /// Into a tab never shown yet, `url` becomes the tab's root: starting the
+    /// navigator first would race its root visit against this one and leave the
+    /// tab on a spinner.
     func route(_ url: URL, inTab tab: AppTab) {
-        select(tab)
-        activeNavigator.route(url)
+        model.select(tab)
+        navigators[tab]!.route(url)
     }
 
     /// `isModalInPresentation` makes the review terminal: after Arrêter the only

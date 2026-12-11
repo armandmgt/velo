@@ -71,6 +71,13 @@ tags:
     longitude: 2.3522
 - assertVisible: "GPS (bon|correct|moyen|faible)"
 - assertVisible: "1.1"
+# The recorder keeps one fix per wall-clock second and the simulator sends a fix
+# only once, so the next one must land in a later second than the anchor or it is
+# dropped for good. Arrêter stays on screen: this only waits out the timeout.
+- extendedWaitUntil:
+    notVisible: "Arrêter"
+    timeout: 1500
+    optional: true
 - setLocation:
     latitude: 48.8866
     longitude: 2.3522

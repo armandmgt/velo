@@ -34,11 +34,11 @@ tags:
 - waitForAnimationToEnd:
     timeout: 10000
 - extendedWaitUntil:
-    visible: "VITESSE MAX|Vitesse max"
+    visible: "DÉNIVELÉ POSITIF|Dénivelé positif"
     timeout: 12000
 
 - tapOn: "Activités"
 - waitForAnimationToEnd:
     timeout: 10000
-- assertNotVisible: "VITESSE MAX|Vitesse max"
+- assertNotVisible: "DÉNIVELÉ POSITIF|Dénivelé positif"
 - assertVisible: ".* · .*"
