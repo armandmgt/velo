@@ -40,6 +40,9 @@ identifier `fr.armandmgt.velo`.
   or verify a native change, drive the running app with Maestro and read state
   from the accessibility tree; don't eyeball `xcrun simctl io … screenshot` PNGs.
   The Maestro binary is at `~/.maestro/bin/maestro` (not on `PATH`).
+  The repo targets **Maestro 2.12.1**; check with `~/.maestro/bin/maestro --version`
+  and upgrade with `curl -Ls "https://get.maestro.mobile.dev" | bash` (or
+  `MAESTRO_VERSION=2.12.1` with that installer to pin).
   - `maestro hierarchy` dumps the on-screen tree as JSON. It **exposes WebView
     content** (activity names, section headers, tab labels appear as
     `accessibilityText`/`text`), so use it to discover and confirm locators

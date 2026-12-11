@@ -29,7 +29,7 @@ sdk.dir=/Users/<you>/Library/Android/sdk
    `bin/dev-native` is `bin/dev` with Herb debug mode and Hotwire Spark
    turned off (`VELO_NATIVE_DEV=1`): both inject dev-only markup that makes
    the native web views misbehave (see CLAUDE.md, "Native apps"). Use it for
-   `mise run debug` and Maestro runs.
+   `mise run debug` and Maestro runs (Maestro 2.12.1, see CLAUDE.md).
 2. Build and install on a running emulator:
    ```bash
    cd native/android

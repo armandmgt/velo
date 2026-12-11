@@ -19,6 +19,9 @@ maestro test maestro
 
 ## Prereqs
 
+- Maestro **2.12.1** (`~/.maestro/bin/maestro --version`; the CLI is not on
+  `PATH`, call it by that path or alias it). The Android flows in
+  `native/android/maestro/` use the same version.
 - A simulator booted: `cd native/ios && mise run simulator`.
 - The Velo Debug app installed on it: `mise run debug` once.
 - Rails dev server running with the native profile (`bin/dev-native`, from
