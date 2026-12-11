@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
@@ -69,13 +68,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
-    kotlinOptions {
-        jvmTarget = "21"
-    }
-
     sourceSets {
-        named("main") { java { srcDirs("src/main/kotlin") } }
-        named("test") { java { srcDirs("src/test/kotlin") } }
+        named("main") { java { directories.add("src/main/kotlin") } }
+        named("test") { java { directories.add("src/test/kotlin") } }
     }
 
     // The recording service's notification needs its strings and icon under Robolectric.
@@ -92,6 +87,12 @@ android {
 
 // Compile with whatever JDK 21+ is running while targeting Java 21 bytecode.
 // Avoids pinning an exact toolchain that must be installed.
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+    }
+}
 
 dependencies {
     implementation("dev.hotwire:core:1.2.8")
