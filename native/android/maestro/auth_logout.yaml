@@ -22,9 +22,8 @@ tags:
     timeout: 10000
 - assertVisible: "ACTIVITÉS RÉCENTES|Activités récentes"
 
-# The web navbar's hidden items are forwarded by `bridge--navbar-buttons` and
-# rendered natively by NavbarButtonsComponent: multiple items collapse into a
-# toolbar overflow button (ic_person, title "Menu") that opens a PopupMenu.
+# The app-drawn "⋯" on the tab root (GlobalMenuButton, content description
+# "Menu") opens the global menu; Se déconnecter ends the session.
 - tapOn: "Menu"
 - tapOn: "Se déconnecter"
 

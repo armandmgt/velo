@@ -1,29 +1,22 @@
 package fr.armandmgt.velo.bridge
 
-import android.os.Build
 import android.util.Log
 import android.view.Gravity
-import android.view.Menu
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.Toolbar
-import androidx.core.content.res.ResourcesCompat
 import com.google.android.material.button.MaterialButton
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
 import dev.hotwire.core.bridge.Message
 import dev.hotwire.navigation.destinations.HotwireDestination
-import fr.armandmgt.velo.R
 import kotlinx.serialization.Serializable
 
 /**
- * Renders the web navbar's hidden menu items as a native control in the
- * toolbar. With a single item whose `style == "primary"`, draws a filled
- * MaterialButton reading as a primary call-to-action. Otherwise falls back to
- * an icon button opening a PopupMenu. Tapping replies the item index so the
- * web controller clicks the matching link/form.
+ * Draws a screen's own action (a single item whose `style == "primary"`) as a
+ * filled MaterialButton in the toolbar. Tapping replies the item index so the
+ * web controller clicks the matching link/form. The global menu is not drawn
+ * here: it is the app's "⋯" on the tab roots ([fr.armandmgt.velo.main.GlobalMenu]).
  */
 class NavbarButtonsComponent(
     name: String,
@@ -49,12 +42,8 @@ class NavbarButtonsComponent(
 
         removeItems()
 
-        val only = data.items.singleOrNull()
-        if (only != null && only.style == "primary") {
-            installPrimaryButton(only, toolbar)
-        } else {
-            installMenuButton(data.items, toolbar)
-        }
+        // The global menu is app-drawn on the tab roots; only a screen's own action is drawn here.
+        ownAction(data.items)?.let { installPrimaryButton(it, toolbar) }
     }
 
     private fun installPrimaryButton(item: Item, toolbar: Toolbar) {
@@ -81,54 +70,18 @@ class NavbarButtonsComponent(
         primaryButton = button
     }
 
-    private fun installMenuButton(items: List<Item>, toolbar: Toolbar) {
-        toolbar.menu.add(GROUP_ID, ITEM_ID, 1, toolbar.context.getString(R.string.menu_open)).apply {
-            setIcon(R.drawable.ic_person)
-            setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-            setOnMenuItemClickListener {
-                showPopupMenu(items, toolbar)
-                true
-            }
-        }
-    }
-
-    private fun showPopupMenu(items: List<Item>, anchor: Toolbar) {
-        val context = anchor.context
-        val popup = PopupMenu(context, anchor, Gravity.END)
-
-        items.forEachIndexed { index, item ->
-            popup.menu.add(Menu.NONE, index, index, item.title).also { menuItem ->
-                item.androidImage?.let { name ->
-                    val resId = context.resources.getIdentifier("ic_$name", "drawable", context.packageName)
-                    if (resId != 0) {
-                        menuItem.icon = ResourcesCompat.getDrawable(context.resources, resId, context.theme)
-                    }
-                }
-            }
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            popup.setForceShowIcon(true)
-        }
-
-        popup.setOnMenuItemClickListener { menuItem ->
-            replyTo("connect", SelectionData(menuItem.itemId))
-            true
-        }
-
-        popup.show()
-    }
-
     private fun removeItems() {
-        toolbar?.menu?.removeGroup(GROUP_ID)
         primaryButton?.let { toolbar?.removeView(it) }
         primaryButton = null
     }
 
     companion object {
-        // Distinct from NotificationCountComponent so the two coexist in the menu.
-        private const val GROUP_ID = 1001
-        private const val ITEM_ID = 1003
+        /**
+         * The one action a screen sends for itself: a single `primary` item.
+         * Menu-style item lists (the web navbar's global menu) are ignored, the
+         * "⋯" on the tab roots replaces them.
+         */
+        fun ownAction(items: List<Item>): Item? = items.singleOrNull()?.takeIf { it.style == "primary" }
     }
 
     @Serializable
