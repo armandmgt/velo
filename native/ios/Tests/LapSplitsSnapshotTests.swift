@@ -25,6 +25,7 @@ struct LapSplitsSnapshotTests {
     }
 
     @Test("the split table renders as recorded")
+    @MainActor
     func splitsTableImage() {
         let table = LapSplitsView(usesPace: false)
         table.setSplits(Self.splits)

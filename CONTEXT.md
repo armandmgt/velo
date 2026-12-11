@@ -183,3 +183,12 @@ route can carry several. Exists only while one of the user's routes carries it,
 and is the same tag whatever its case or surrounding spaces. Private to its
 owner — never shown to anyone a route is shared with.
 _Avoid_: Category, label, folder
+
+### Assistants
+
+**Assistant connecté** (connected assistant):
+An AI assistant a rider has allowed, through MCP, to read their Velo data and
+optionally to create and edit their **Planned routes**. Each authorization the
+rider grants makes a new one, even for an assistant already connected on another
+device. Lasts until the rider revokes it or resets their password.
+_Avoid_: Connexion (that is signing in), intégration, application, token, session

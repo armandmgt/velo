@@ -1,0 +1,50 @@
+appId: fr.armandmgt.velo
+name: Reselecting the shown tab pops it to its root
+tags:
+  - regression
+---
+# The app owns the tab bar (a SwiftUI TabView hosting one Hotwire navigator per
+# tab). TabView pops to the root on reselect only for a NavigationStack, so
+# AppTabsController does it by hand; this flow guards that.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    stopApp: true
+
+- assertVisible: "Se connecter"
+- hideKeyboard
+- tapOn: "Se connecter"
+- waitForAnimationToEnd:
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "ACTIVITÉS RÉCENTES|Activités récentes"
+    timeout: 20000
+
+- tapOn: "Activités"
+- waitForAnimationToEnd:
+    timeout: 10000
+# Activity cards expose "<date> · <location>" as one string.
+- extendedWaitUntil:
+    visible: ".* · .*"
+    timeout: 12000
+
+# Push an activity's detail onto the Activités stack.
+- tapOn:
+    text: ".* · .*"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "VITESSE MAX"
+    timeout: 12000
+
+# Reselect the tab through the tab bar itself: the detail's back button may also
+# read "Activités".
+- tapOn:
+    text: "Activités"
+    childOf:
+      text: "Tab Bar"
+- waitForAnimationToEnd:
+    timeout: 10000
+- assertNotVisible: "VITESSE MAX"
+- assertVisible: ".* · .*"

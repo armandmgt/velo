@@ -8,6 +8,9 @@
 set -uo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
+# Removes finished runs' worktrees; it never fails, and keeps to its own time budget.
+"$(dirname "$0")/sweep-automation-worktrees"
+
 LOCK="$HOME/.cache/velo-agents/implement.lock"
 if [ -f "$LOCK" ] && [ -n "$(find "$LOCK" -mmin -180)" ]; then
   echo "skip: a previous run still holds $LOCK"

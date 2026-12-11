@@ -8,6 +8,7 @@ import UIKit
 /// into a loud skip instead of a spurious failure.
 ///
 /// Text `.dump` snapshots do not go through here: they are strict everywhere.
+@MainActor
 enum ImageSnapshots {
     static var isEnabled: Bool {
         ProcessInfo.processInfo.environment["VELO_IMAGE_SNAPSHOTS"] == "1"

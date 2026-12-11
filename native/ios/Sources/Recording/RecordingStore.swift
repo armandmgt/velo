@@ -18,12 +18,19 @@ final class RecordingStore {
 
     /// `inMemory` swaps SQLite for an ephemeral store, so tests exercise the real
     /// bundled model without touching (or inheriting) the app's recordings.
-    init(inMemory: Bool = false) {
+    /// Loaded once per process: with several model instances alive (the app's
+    /// store plus in-memory test stores), Core Data can't resolve which entity
+    /// `RecordingSession(context:)` means and inserts nil.
+    private static let model: NSManagedObjectModel = {
         guard let modelURL = Bundle.main.url(forResource: "Recording", withExtension: "momd"),
               let model = NSManagedObjectModel(contentsOf: modelURL) else {
             fatalError("[RecordingStore] Recording.momd not found in bundle")
         }
-        container = NSPersistentContainer(name: "Recording", managedObjectModel: model)
+        return model
+    }()
+
+    init(inMemory: Bool = false) {
+        container = NSPersistentContainer(name: "Recording", managedObjectModel: Self.model)
         if inMemory {
             container.persistentStoreDescriptions = [NSPersistentStoreDescription(url: URL(fileURLWithPath: "/dev/null"))]
         }
@@ -37,12 +44,23 @@ final class RecordingStore {
         container.viewContext.automaticallyMergesChangesFromParent = true
     }
 
+    /// Resolves the entity through this store's model, not `T(context:)`'s
+    /// class lookup, which is ambiguous while another model instance of the same
+    /// classes is loaded (the migration test loads the old and new versions).
+    private func insert<T: NSManagedObject>(_ type: T.Type) -> T {
+        let name = String(describing: type)
+        guard let entity = container.managedObjectModel.entitiesByName[name] else {
+            fatalError("[RecordingStore] no \(name) entity in the model")
+        }
+        return T(entity: entity, insertInto: viewContext)
+    }
+
     // MARK: - Sessions
 
     /// Start a fresh active session (`.recording`, lap 1).
     @discardableResult
     func createSession(startedAt: Date = Date(), sport: Sport? = nil) -> RecordingSession {
-        let session = RecordingSession(context: viewContext)
+        let session = insert(RecordingSession.self)
         session.id = UUID()
         session.startedAt = startedAt
         session.recordingState = .recording
@@ -108,7 +126,7 @@ final class RecordingStore {
         lap: Int16,
         heartRate: Int? = nil
     ) -> RecordingPoint {
-        let point = RecordingPoint(context: viewContext)
+        let point = insert(RecordingPoint.self)
         point.timestamp = timestamp
         point.latitude = latitude
         point.longitude = longitude
@@ -140,7 +158,7 @@ final class RecordingStore {
         cumulativeDistance: Double,
         cumulativeElapsed: TimeInterval
     ) -> RecordingLap {
-        let lap = RecordingLap(context: viewContext)
+        let lap = insert(RecordingLap.self)
         lap.ordinal = ordinal
         lap.endedAt = endedAt
         lap.cumulativeDistance = cumulativeDistance
