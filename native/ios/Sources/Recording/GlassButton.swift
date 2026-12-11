@@ -1,7 +1,7 @@
 import UIKit
 
 /// A Liquid Glass button, matching the tab-bar Record button's treatment
-/// (`RecordTabBarController.makeRecordButton`): `prominentGlass` (tinted, reads
+/// (`RecordFab` in `AppTabsController.swift`): `prominentGlass` (tinted, reads
 /// against content) for primary colour actions, plain `glass` for secondary
 /// ones, with a filled/tinted fallback below iOS 26. Shared by the recording
 /// dashboard and the review screen.

@@ -1,8 +1,20 @@
 default_platform(:android)
 
 platform :android do
-  desc "Build and upload a closed-testing (alpha track) build"
+  desc "Test, smoke-test against production, then build and upload a closed-testing (alpha track) build"
   lane :beta do
+    # Fail fast, before any slow step: the prod-smoke gate below needs the
+    # dedicated smoke account's credentials.
+    smoke = smoke_credentials
+
+    # Gate 1: every JVM unit test (Roborazzi snapshots included).
+    Dir.chdir("..") { sh("mise run test") }
+
+    # Gate 2: the signed Release APK (production base URL) on an emulator, driven
+    # through the prod-smoke Maestro flows. Any red aborts the lane before the
+    # bundle is built or uploaded.
+    prod_smoke(smoke)
+
     next_code = (
       google_play_track_version_codes(track: "alpha").max || 0
     ).to_i + 1
@@ -36,5 +48,47 @@ platform :android do
       skip_upload_images: true,
       skip_upload_screenshots: true,
     )
+  end
+
+  def smoke_credentials
+    email = ENV["SMOKE_EMAIL"].to_s
+    password = ENV["SMOKE_PASSWORD"].to_s
+    if email.empty? || password.empty?
+      UI.user_error!(
+        "fastlane beta runs the prod-smoke gate and needs SMOKE_EMAIL and SMOKE_PASSWORD " \
+        "(the production smoke account's credentials) in the environment. " \
+        "Set both and re-run; nothing was built or uploaded."
+      )
+    end
+    { email: email, password: password }
+  end
+
+  def maestro_bin
+    return "maestro" if system("command -v maestro > /dev/null 2>&1")
+
+    fallback = File.expand_path("~/.maestro/bin/maestro")
+    UI.user_error!("maestro not found on PATH or at #{fallback}; install it to run the prod-smoke gate.") unless File.executable?(fallback)
+    fallback
+  end
+
+  def prod_smoke(smoke)
+    Dir.chdir("..") do
+      # Boots an emulator when none is attached (set VELO_AVD to skip the prompt).
+      sh("mise run emulator")
+      sh("./gradlew", ":app:assembleRelease")
+      apk = "app/build/outputs/apk/release/app-release.apk"
+      UI.user_error!("Signed release APK missing at #{apk}; check keystore.properties.") unless File.exist?(apk)
+      sh("adb", "install", "-r", apk)
+
+      # log: false keeps the password out of the lane output.
+      sh(
+        maestro_bin, "test",
+        "--include-tags", "prod-smoke",
+        "-e", "SMOKE_EMAIL=#{smoke[:email]}",
+        "-e", "SMOKE_PASSWORD=#{smoke[:password]}",
+        "maestro",
+        log: false,
+      )
+    end
   end
 end

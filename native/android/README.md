@@ -112,7 +112,7 @@ adb shell run-as fr.armandmgt.velo rm files/native_dashboard      # off
 
 `features/activity/ActivityDetailController` is the detail's screen model: it owns the loaded
 state and every action. `ActivityActionsApi` makes the writes (`PATCH` visibility,
-`DELETE`, `POST`/`DELETE /best_efforts/:id/removal`); a failed call leaves the state alone and
+`DELETE`, `PATCH /best_efforts/:id` with `removed`); a failed call leaves the state alone and
 shows the envelope's `message`. Retirer / Rétablir and Supprimer are native confirms. Share
 opens the Android Sharesheet (only with a `share_url`); Modifier pushes the Hotwire
 `/activities/:id/edit` modal and the next `onResume` refetches; "Classement" and

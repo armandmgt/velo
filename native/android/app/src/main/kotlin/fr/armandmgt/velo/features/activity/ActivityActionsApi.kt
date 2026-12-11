@@ -12,7 +12,6 @@ import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 
 /** `PATCH /activities/:id.json` with `visibility`: the new visibility and the link it implies. */
@@ -29,10 +28,10 @@ interface ActivityActionsApi {
     /** `DELETE /activities/:id.json`: 204. */
     suspend fun delete(id: Long): ApiResult<Unit>
 
-    /** `POST /best_efforts/:id/removal.json`. */
+    /** `PATCH /best_efforts/:id.json` with `best_effort[removed]=true` (Retirer). */
     suspend fun removeBestEffort(id: Long): ApiResult<Unit>
 
-    /** `DELETE /best_efforts/:id/removal.json`. */
+    /** `PATCH /best_efforts/:id.json` with `best_effort[removed]=false` (Rétablir). */
     suspend fun restoreBestEffort(id: Long): ApiResult<Unit>
 }
 
@@ -46,11 +45,14 @@ class HttpActivityActionsApi(private val client: OkHttpClient, baseUrl: String) 
 
     override suspend fun delete(id: Long) = call(request("/activities/$id.json").delete().build()) { }
 
-    override suspend fun removeBestEffort(id: Long) =
-        call(request("/best_efforts/$id/removal.json").post(ByteArray(0).toRequestBody()).build()) { }
+    override suspend fun removeBestEffort(id: Long) = setRemoved(id, true)
 
-    override suspend fun restoreBestEffort(id: Long) =
-        call(request("/best_efforts/$id/removal.json").delete().build()) { }
+    override suspend fun restoreBestEffort(id: Long) = setRemoved(id, false)
+
+    private suspend fun setRemoved(id: Long, removed: Boolean): ApiResult<Unit> {
+        val body = FormBody.Builder().add("best_effort[removed]", removed.toString()).build()
+        return call(request("/best_efforts/$id.json").patch(body).build()) { }
+    }
 
     private fun request(path: String) = Request.Builder()
         .url(base.newBuilder().encodedPath(path).build())

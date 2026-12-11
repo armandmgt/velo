@@ -1,0 +1,47 @@
+import Foundation
+import SnapshotTesting
+import UIKit
+
+/// Image snapshots are pixel-exact only on the Xcode and simulator pinned in
+/// `.xcode-version` / `mise.toml`. `mise run test` sets `VELO_IMAGE_SNAPSHOTS=1`
+/// when the run matches the pin and `0` otherwise; this gate turns a mismatch
+/// into a loud skip instead of a spurious failure.
+///
+/// Text `.dump` snapshots do not go through here: they are strict everywhere.
+@MainActor
+enum ImageSnapshots {
+    static var isEnabled: Bool {
+        ProcessInfo.processInfo.environment["VELO_IMAGE_SNAPSHOTS"] == "1"
+    }
+
+    /// Asserts `view` against its recorded image, or skips with a warning off the pin.
+    static func assert(
+        _ view: UIView,
+        size: CGSize,
+        named name: String? = nil,
+        fileID: StaticString = #fileID,
+        file: StaticString = #filePath,
+        testName: String = #function,
+        line: UInt = #line,
+        column: UInt = #column
+    ) {
+        guard isEnabled else {
+            FileHandle.standardError.write(Data((
+                "\n⚠️⚠️⚠️ IMAGE SNAPSHOT SKIPPED: \(testName) — not on the pinned Xcode/simulator " +
+                "(see native/ios/.xcode-version and mise.toml). Run `mise run test` for strict image checks.\n\n"
+            ).utf8))
+            return
+        }
+
+        assertSnapshot(
+            of: view,
+            as: .image(size: size, traits: UITraitCollection(userInterfaceStyle: .light)),
+            named: name,
+            fileID: fileID,
+            file: file,
+            testName: testName,
+            line: line,
+            column: column
+        )
+    }
+}
